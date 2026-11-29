@@ -73,7 +73,13 @@ test('panning stops 50 km past the borders', async ({ page, stubNetwork }) => {
   const net = await stubNetwork({ cells: [] });
   await page.goto('/');
   await waitForMap(page);
-  for (let i = 0; i < 3; i++) await page.getByRole('button', { name: 'Zoom out' }).click();
+  // Zoom out to level 9 and let the map settle there before dragging: a drag
+  // stops a zoom that is still under way, which on a slow machine left the map
+  // at level 10 (sefkhet-abwy-tests#26). Click again until a request says 9.
+  await expect(async () => {
+    if ((lastCounts(net)?.zoom ?? Infinity) > 9) await page.getByRole('button', { name: 'Zoom out' }).click();
+    expect(lastCounts(net)?.zoom).toBeLessThanOrEqual(9);
+  }).toPass({ timeout: 15_000, intervals: [1_000] });
 
   // Drag the map to the right, again and again: the view moves west, past
   // the coast and into England if nothing stops it.
