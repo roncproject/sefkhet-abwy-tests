@@ -75,7 +75,7 @@ servers:
 
 ## 5. Test inventory
 
-63 tests.
+64 tests.
 
 | File | Test | Proves |
 |---|---|---|
@@ -103,6 +103,7 @@ servers:
 | | A Walloon monument shows its description, municipality and official record, Wikipedia in French | The Walloon card: no address, the municipality, the record link, French article first |
 | | A Luxembourg monument shows Luxembourgish and French side by side, its protection and Wikidata | The Luxembourg card: both languages, Luxembourgish first, the official protection term, Wikidata link and credit |
 | | The map credits OpenStreetMap, linked to its copyright page | The attribution OSM's guidelines ask for, on the map itself |
+| | The map credit links to OpenStreetMap's page for reporting a map issue | The "Report a map issue" link OSM's tile policy recommends |
 | | Below street level, asks for counts instead of monuments | The zoomed-out mode requests counts for the visible area |
 | | Tapping a count zooms in on it | Counts lead to the individual monuments |
 | | Says to zoom in when no counts are in view | The hint appears only when nothing is shown |

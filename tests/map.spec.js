@@ -397,3 +397,13 @@ test('the map credits OpenStreetMap, linked to its copyright page', async ({ pag
   await expect(credit).toContainText('© OpenStreetMap contributors');
   await expect(credit.getByRole('link', { name: 'OpenStreetMap' })).toHaveAttribute('href', 'https://www.openstreetmap.org/copyright');
 });
+
+// OpenStreetMap's tile policy asks for a way to report mistakes in the map itself.
+test('the map credit links to OpenStreetMap\'s page for reporting a map issue', async ({ page, stubNetwork }) => {
+  await stubNetwork();
+  await page.goto('/');
+  await waitForMap(page);
+  const report = page.locator('.maplibregl-ctrl-attrib').getByRole('link', { name: 'Report a map issue' });
+  await expect(report).toHaveAttribute('href', 'https://www.openstreetmap.org/fixthemap');
+  await expect(report).toHaveAttribute('target', '_blank');
+});

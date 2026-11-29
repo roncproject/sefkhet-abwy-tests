@@ -26,7 +26,7 @@ is refused.
 | `tests/panels.spec.js` | `/about`, `/legal` and `/contact` open directly · the menu opens a panel and Back closes it · Close on a directly opened panel returns to the map · Legal credits every data source with its licence |
 | `tests/platform.spec.js` | Pages carry a Content-Security-Policy and the app runs under it without violations · the map loads from the app and the tile server only · the licences of the software used are published · once installed, the app and its map open without a connection · `/api/health` answers · `/api/geo` without location headers, with Vercel's, and preferring Cloudflare's · `/api/monument-counts` refuses missing and oversized boxes · `/api/places` refuses an incomplete or oversized box · both refuse an unknown kind or kind of art · the PWA manifest and service worker |
 
-63 tests in all. The [test plan](docs/test-plan.md) describes the levels,
+64 tests in all. The [test plan](docs/test-plan.md) describes the levels,
 environments, test data, entry and exit criteria, and known gaps.
 
 ## Running them
