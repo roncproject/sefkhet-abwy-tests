@@ -74,7 +74,8 @@ test('About says where the data comes from and that nothing is copied', async ({
   for (const source of ['Rijksdienst voor het', 'urban.brussels', 'Agentschap Onroerend Erfgoed', 'Agence wallonne du Patrimoine', 'Wikidata', 'Wikimedia Commons']) {
     await expect(about).toContainText(source);
   }
-  await expect(about).toContainText('Descriptions, photos and poems are not copied, and nothing is taken from other websites');
+  await expect(about).toContainText('for Wallonia the official description');
+  await expect(about).toContainText('No other descriptions, no photos and no poems are copied, and nothing is taken from other websites');
   await expect(about.getByRole('link', { name: 'hello@sefkhet-abwy.dev' })).toBeVisible();
 });
 
