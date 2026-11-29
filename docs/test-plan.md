@@ -75,7 +75,7 @@ servers:
 
 ## 5. Test inventory
 
-64 tests.
+66 tests.
 
 | File | Test | Proves |
 |---|---|---|
@@ -134,6 +134,8 @@ servers:
 | | The licences of the software used are published | The BSD and MIT notices are met |
 | | Once installed, the app and its map open without a connection | The offline promise of the PWA |
 | | `/api/health` answers UP | The server functions run |
+| | `/api/health?check=database` reports the database, never cached | The uptime monitor's check: UP or DOWN with a matching 200 or 503, uncached, without error details |
+| | `/api/health?check=database` answers UP on a deployment, also to HEAD | Acceptance reaches its database, and a monitor's HEAD request is not refused (skipped on a local build) |
 | | `/api/geo` without location headers | No position is invented. *Skipped on Vercel* (§6) |
 | | `/api/monument-counts` refuses a missing or oversized box | Input checks run before any database lookup |
 | | `/api/places` refuses an incomplete or oversized box | Input checks run before any database lookup |
