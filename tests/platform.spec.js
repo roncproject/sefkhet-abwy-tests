@@ -67,6 +67,30 @@ async function onVercel(request) {
 }
 const VERCEL_SETS_IP_HEADERS = "Vercel sets the x-vercel-ip-* headers from the caller's real IP address";
 
+/**
+ * The uptime monitor's check. A local build in CI has no database and answers
+ * 503 DOWN; a deployment (acceptance) has one and must answer 200 UP. Either
+ * way the answer is never cached and says nothing about why it failed.
+ */
+const HTTP_STATUS = { UP: 200, DOWN: 503 };
+
+test('/api/health?check=database reports the database, never cached', async ({ request }) => {
+  const res = await request.get('/api/health?check=database');
+  const body = await res.json();
+  expect(res.headers()['cache-control']).toBe('no-store');
+  expect(Object.keys(body).sort()).toEqual(['database', 'environment', 'region', 'status']);
+  expect(['UP', 'DOWN']).toContain(body.database);
+  expect(body.status).toBe(body.database);
+  expect(res.status()).toBe(HTTP_STATUS[body.database]);
+});
+
+test('/api/health?check=database answers UP on a deployment', async ({ request }) => {
+  test.skip(!(await onVercel(request)), 'A local build in CI has no database');
+  const res = await request.get('/api/health?check=database');
+  expect(res.status()).toBe(200);
+  expect(await res.json()).toMatchObject({ status: 'UP', database: 'UP' });
+});
+
 test('/api/geo answers without an IP position when location headers are missing', async ({ request }) => {
   test.skip(await onVercel(request), VERCEL_SETS_IP_HEADERS);
   const res = await request.get('/api/geo');
