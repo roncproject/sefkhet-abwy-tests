@@ -75,17 +75,21 @@ servers:
 
 ## 5. Test inventory
 
-59 tests.
+63 tests.
 
 | File | Test | Proves |
 |---|---|---|
 | `location.spec.js` | Opens on the device position | A granted position centres the map |
 | | Uses the IP position when location is refused | The fallback order: device, then IP |
 | | Falls back to Rotterdam when there is no position | The app still opens with no position at all |
-| `coverage.spec.js` | A map in the US says what is covered, and the button goes there | Nobody outside the Benelux is left with an unexplained empty map |
+| `coverage.spec.js` | A visitor in the US gets the whole Benelux and a notice, without a way elsewhere | A position outside the bounds opens the covered area instead of an empty map |
+| | A map of Cologne says what is covered, and the button goes there | A view of the margin without data is explained, with the way back |
+| | Zooming out stops at the whole Benelux | The lowest zoom shows the Benelux, not the world |
+| | Panning stops 50 km past the borders | The map stays within its bounds |
 | | The notice can be closed and stays closed in this session | The notice does not keep coming back |
 | | No notice in the covered area, for a visitor from elsewhere | It goes by the map area, not the visitor's country |
 | | No notice just across the border | A view that still shows covered area is left alone |
+| | On a phone, zooming out stops at the whole Benelux too | The lowest zoom follows the screen size |
 | | On a phone the notice fits and leaves the filter free | The layout on a narrow screen |
 | `map.spec.js` | Asks for monuments at the map centre, latitude and longitude in order | The places request carries the right coordinates, not swapped |
 | | Recovers by reloading once when a chunk is gone after a deploy | An old copy of the app recovers instead of showing an error |
@@ -178,5 +182,6 @@ servers:
 | Chromium only | Safari and Firefox users could see problems first | Add WebKit and Firefox once headless WebGL is reliable enough |
 | No real mobile devices | Touch and small screens are only covered by desktop Chromium | A mobile viewport project, then a device cloud for releases |
 | No accessibility audit | Contrast or labelling problems go unnoticed | `@axe-core/playwright` on the map and every panel |
+| Position symbol outside the bounds | That no symbol is drawn for a visitor outside the Benelux is not checked: the symbol is drawn on the map's canvas | A test hook that reports what the map draws, or a screenshot comparison |
 | No visual checks | Layout regressions go unnoticed | Screenshot comparison for the map and panels |
 | One timing-sensitive test | *Quick wheel steps ask for the final zoom level* can fail on a busy machine: steps 120 ms apart sometimes count as separate moves. It passes in normal runs, but fails when the suite runs several times in a row | A signal from the map when it is idle, so the test can wait for it instead of relying on timing |
