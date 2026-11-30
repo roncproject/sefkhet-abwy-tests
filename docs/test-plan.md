@@ -75,7 +75,7 @@ servers:
 
 ## 5. Test inventory
 
-66 tests.
+68 tests.
 
 | File | Test | Proves |
 |---|---|---|
@@ -129,6 +129,8 @@ servers:
 | | The menu opens a panel and Back closes it | Menu navigation and browser history |
 | | Close on a directly opened panel returns to the map | Closing works without history |
 | | Legal credits every data source with its licence | Each source's publisher and licence, the no-copying statement and the contact address are in Legal |
+| | About says where the data comes from and that nothing is copied | The explainer for site owners: open datasets only, facts only, a contact address (#19) |
+| | Contact gives an address for rights and corrections | Rights holders and corrections have their own entry |
 | `platform.spec.js` | Pages carry a CSP that the app runs under without violations | The policy is present and does not block the app |
 | | The map loads from the app and the tile server only | No other party receives requests |
 | | The licences of the software used are published | The BSD and MIT notices are met |

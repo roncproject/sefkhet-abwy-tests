@@ -65,3 +65,22 @@ test('Legal credits every data source with its licence', async ({ page }) => {
   await expect(legal.getByRole('link', { name: 'this list' })).toHaveAttribute('href', '/licenses/third-party.txt');
   await expect(legal.getByRole('link', { name: 'hello@sefkhet-abwy.dev' })).toBeVisible();
 });
+
+// Site owners should see at once that nothing is scraped (app issue #19).
+test('About says where the data comes from and that nothing is copied', async ({ page }) => {
+  await page.goto('/about');
+  await expect(page.getByRole('heading', { level: 2, name: 'Where the data comes from' })).toBeVisible();
+  const about = page.locator('body');
+  for (const source of ['Rijksdienst voor het', 'urban.brussels', 'Agentschap Onroerend Erfgoed', 'Agence wallonne du Patrimoine', 'Wikidata', 'Wikimedia Commons']) {
+    await expect(about).toContainText(source);
+  }
+  await expect(about).toContainText('for Wallonia the official description');
+  await expect(about).toContainText('No other descriptions, no photos and no poems are copied, and nothing is taken from other websites');
+  await expect(about.getByRole('link', { name: 'hello@sefkhet-abwy.dev' })).toBeVisible();
+});
+
+test('Contact gives an address for rights and corrections', async ({ page }) => {
+  await page.goto('/contact');
+  const entry = page.locator('.contact-list div').filter({ hasText: 'Rights and corrections' });
+  await expect(entry.getByRole('link', { name: 'hello@sefkhet-abwy.dev' })).toHaveAttribute('href', 'mailto:hello@sefkhet-abwy.dev');
+});
