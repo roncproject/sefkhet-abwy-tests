@@ -192,4 +192,3 @@ servers:
 | No accessibility audit | Contrast or labelling problems go unnoticed | `@axe-core/playwright` on the map and every panel |
 | Position symbol outside the bounds | That no symbol is drawn for a visitor outside the Benelux is not checked: the symbol is drawn on the map's canvas | A test hook that reports what the map draws, or a screenshot comparison |
 | No visual checks | Layout regressions go unnoticed | Screenshot comparison for the map and panels |
-| One timing-sensitive test | *Quick wheel steps ask for the final zoom level* can fail on a busy machine: steps 120 ms apart sometimes count as separate moves. It passes in normal runs, but fails when the suite runs several times in a row | A signal from the map when it is idle, so the test can wait for it instead of relying on timing |
