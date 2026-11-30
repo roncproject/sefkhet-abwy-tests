@@ -37,9 +37,25 @@ test('a link from About opens another page in place, without reloading the map',
   await expect(panelHeading(page, 'Data')).toBeVisible();
   expect(await page.evaluate(() => window.notReloaded)).toBe(true);
 
+  // Close still leads straight back to the map, not to About.
+  await page.getByRole('button', { name: 'Close' }).click();
+  await expect(page).toHaveURL('/');
+  await expect(panelHeading(page, 'Data')).toBeHidden();
+  await expect(panelHeading(page, 'About')).toBeHidden();
+});
+
+test('after moving between pages from the menu, Back returns to the map', async ({ page }) => {
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Open menu' }).click();
+  await page.locator('.menu-list').getByRole('link', { name: 'About' }).click();
+  await page.getByRole('button', { name: 'Open menu' }).click();
+  await page.locator('.menu-list').getByRole('link', { name: 'Legal' }).click();
+  await expect(panelHeading(page, 'Legal')).toBeVisible();
+
   await page.goBack();
-  await expect(page).toHaveURL('/about');
-  await expect(panelHeading(page, 'About')).toBeVisible();
+  await expect(page).toHaveURL('/');
+  await expect(panelHeading(page, 'Legal')).toBeHidden();
+  await expect(panelHeading(page, 'About')).toBeHidden();
 });
 
 for (const [path, title] of PAGES) {

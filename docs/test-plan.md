@@ -75,7 +75,7 @@ servers:
 
 ## 5. Test inventory
 
-73 tests.
+74 tests.
 
 | File | Test | Proves |
 |---|---|---|
@@ -126,7 +126,8 @@ servers:
 | | The kinds of public art open under Public art and filter on their own | The six groups, `art=`, and Public art half on, all on and all off |
 | | An open card closes when its kind of art is hidden | No card of a hidden group stays open |
 | `panels.spec.js` | The menu lists the six pages in order | About, The map, Data, Sefkhet-Abwy, Legal, Contact, each with its address (#99) |
-| | A link from About opens another page in place, without reloading the map | Links between pages behave like the menu, and Back returns (#99) |
+| | A link from About opens another page in place, without reloading the map | Links between pages behave like the menu, and Close still leads to the map (#99) |
+| | After moving between pages from the menu, Back returns to the map | Page-to-page moves replace the history entry, so neither Back nor Close reopens the previous page |
 | | Every page opens directly at its address (6 tests) | Every panel has a working address |
 | | The menu opens a panel and Back closes it | Menu navigation and browser history |
 | | Close on a directly opened panel returns to the map | Closing works without history |
