@@ -1,15 +1,48 @@
 /**
- * The About, Legal and Contact panels: menu, direct links, Close and Back.
+ * The menu pages (About, The map, Data, Sefkhet-Abwy, Legal, Contact):
+ * menu, direct links, links between pages, Close and Back.
  */
 import { test, expect } from './fixtures.js';
 
 const panelHeading = (page, name) => page.getByRole('heading', { level: 1, name });
 
+const PAGES = [
+  ['/about', 'About'],
+  ['/map-guide', 'The map'],
+  ['/data', 'Data'],
+  ['/sefkhet-abwy', 'Sefkhet-Abwy'],
+  ['/legal', 'Legal'],
+  ['/contact', 'Contact'],
+];
+
 test.beforeEach(async ({ stubNetwork }) => {
   await stubNetwork();
 });
 
-for (const [path, title] of [['/about', 'About'], ['/legal', 'Legal'], ['/contact', 'Contact']]) {
+test('the menu lists the six pages in order', async ({ page }) => {
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Open menu' }).click();
+  const links = page.locator('.menu-list a');
+  await expect(links).toHaveText(PAGES.map(([, title]) => title));
+  for (const [i, [path]] of PAGES.entries()) await expect(links.nth(i)).toHaveAttribute('href', path);
+});
+
+// About is a short introduction that points to the other pages (app issue #99).
+test('a link from About opens another page in place, without reloading the map', async ({ page }) => {
+  await page.goto('/about');
+  await page.evaluate(() => { window.notReloaded = true; });
+  await page.locator('.panel-body').getByRole('link', { name: 'Data' }).click();
+
+  await expect(page).toHaveURL('/data');
+  await expect(panelHeading(page, 'Data')).toBeVisible();
+  expect(await page.evaluate(() => window.notReloaded)).toBe(true);
+
+  await page.goBack();
+  await expect(page).toHaveURL('/about');
+  await expect(panelHeading(page, 'About')).toBeVisible();
+});
+
+for (const [path, title] of PAGES) {
   test(`${path} opens the ${title} panel directly`, async ({ page }) => {
     await page.goto(path);
     await expect(panelHeading(page, title)).toBeVisible();
@@ -67,16 +100,19 @@ test('Legal credits every data source with its licence', async ({ page }) => {
 });
 
 // Site owners should see at once that nothing is scraped (app issue #19).
-test('About says where the data comes from and that nothing is copied', async ({ page }) => {
-  await page.goto('/about');
-  await expect(page.getByRole('heading', { level: 2, name: 'Where the data comes from' })).toBeVisible();
-  const about = page.locator('body');
-  for (const source of ['Rijksdienst voor het', 'urban.brussels', 'Agentschap Onroerend Erfgoed', 'Agence wallonne du Patrimoine', 'Wikidata', 'Wikimedia Commons']) {
-    await expect(about).toContainText(source);
+test('Data says where the data comes from and that nothing is copied', async ({ page }) => {
+  await page.goto('/data');
+  await expect(panelHeading(page, 'Data')).toBeVisible();
+  const data = page.locator('.panel-body');
+  for (const country of ['The Netherlands', 'Belgium', 'Luxembourg']) {
+    await expect(data.getByRole('heading', { level: 2, name: country })).toBeVisible();
   }
-  await expect(about).toContainText('for Wallonia the official description');
-  await expect(about).toContainText('No other descriptions, no photos and no poems are copied, and nothing is taken from other websites');
-  await expect(about.getByRole('link', { name: 'hello@sefkhet-abwy.dev' })).toBeVisible();
+  for (const source of ['Rijksdienst voor het', 'urban.brussels', 'Agentschap Onroerend Erfgoed', 'Agence wallonne du Patrimoine', 'Wikidata', 'Wikimedia Commons']) {
+    await expect(data).toContainText(source);
+  }
+  await expect(data).toContainText('for Wallonia the official description');
+  await expect(data).toContainText('No other descriptions, no photos and no poems are copied, and nothing is taken from other websites');
+  await expect(data.getByRole('link', { name: 'hello@sefkhet-abwy.dev' })).toBeVisible();
 });
 
 test('Contact gives an address for rights and corrections', async ({ page }) => {

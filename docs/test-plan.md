@@ -75,7 +75,7 @@ servers:
 
 ## 5. Test inventory
 
-68 tests.
+73 tests.
 
 | File | Test | Proves |
 |---|---|---|
@@ -125,11 +125,13 @@ servers:
 | | The count circles follow the filter | Counts and markers show the same kinds |
 | | The kinds of public art open under Public art and filter on their own | The six groups, `art=`, and Public art half on, all on and all off |
 | | An open card closes when its kind of art is hidden | No card of a hidden group stays open |
-| `panels.spec.js` | `/about`, `/legal` and `/contact` open directly (3 tests) | Every panel has a working address |
+| `panels.spec.js` | The menu lists the six pages in order | About, The map, Data, Sefkhet-Abwy, Legal, Contact, each with its address (#99) |
+| | A link from About opens another page in place, without reloading the map | Links between pages behave like the menu, and Back returns (#99) |
+| | Every page opens directly at its address (6 tests) | Every panel has a working address |
 | | The menu opens a panel and Back closes it | Menu navigation and browser history |
 | | Close on a directly opened panel returns to the map | Closing works without history |
 | | Legal credits every data source with its licence | Each source's publisher and licence, the no-copying statement and the contact address are in Legal |
-| | About says where the data comes from and that nothing is copied | The explainer for site owners: open datasets only, facts only, a contact address (#19) |
+| | Data says where the data comes from and that nothing is copied | The explainer for site owners, per country: open datasets only, facts only, a contact address (#19, #99) |
 | | Contact gives an address for rights and corrections | Rights holders and corrections have their own entry |
 | `platform.spec.js` | Pages carry a CSP that the app runs under without violations | The policy is present and does not block the app |
 | | The map loads from the app and the tile server only | No other party receives requests |
