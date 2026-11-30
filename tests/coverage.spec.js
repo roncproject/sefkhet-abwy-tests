@@ -1,5 +1,5 @@
 /**
- * The map stays within the Netherlands, Belgium and Luxembourg, plus 50 km.
+ * The map stays within the Netherlands, Belgium and Luxembourg, plus 10 km.
  * A visitor elsewhere gets the whole Benelux and a notice; a map that still
  * shows an area without data (Cologne lies within the margin) says what the
  * app covers and offers the way back.
@@ -17,16 +17,28 @@ const VAALS_BORDER = at('Aachen', 'DE', 50.7753, 6.0839);
 
 const notice = (page) => page.getByRole('region', { name: 'Coverage' });
 
-// The Benelux as the app outlines it, and its bounds 50 km further out.
+// The Benelux as the app outlines it, and its bounds 10 km further out
+// (the margin is measured at the bounds' northern edge: 0.15 degrees of longitude).
 const AREA = { west: 2.35, south: 49.4, east: 7.3, north: 53.65 };
-const BOUNDS_WEST = 1.59;
+const BOUNDS_WEST = 2.2;
 
 const lastCounts = (net) => net.countsRequests.at(-1);
 const showsBenelux = (box) =>
   box && box.west <= AREA.west && box.east >= AREA.east && box.south <= AREA.south && box.north >= AREA.north;
 
-async function zoomOutFully(page) {
-  for (let i = 0; i < 14; i++) await page.getByRole('button', { name: 'Zoom out' }).click();
+/**
+ * Click Zoom out one level at a time until the map stops asking for a new
+ * level. Clicks without a pause land before the previous zoom has started and
+ * are lost, which made the lowest level depend on the machine's speed.
+ */
+async function zoomOutFully(page, net) {
+  for (let i = 0; i < 14; i++) {
+    const asked = net.countsRequests.length;
+    await page.getByRole('button', { name: 'Zoom out' }).click();
+    const moved = await expect.poll(() => net.countsRequests.length, { timeout: 2_000 })
+      .toBeGreaterThan(asked).then(() => true, () => false);
+    if (!moved) return;
+  }
 }
 
 test.use({ permissions: [] });
@@ -63,13 +75,13 @@ test('zooming out stops at the whole Benelux', async ({ page, stubNetwork }) => 
   await page.goto('/');
   await waitForMap(page);
 
-  await zoomOutFully(page);
+  await zoomOutFully(page, net);
   await expect.poll(() => showsBenelux(lastCounts(net)), { timeout: 15_000 }).toBe(true);
   const box = lastCounts(net);
   expect(box.east - box.west).toBeLessThan(20);
 });
 
-test('panning stops 50 km past the borders', async ({ page, stubNetwork }) => {
+test('panning stops 10 km past the borders', async ({ page, stubNetwork }) => {
   const net = await stubNetwork({ cells: [] });
   await page.goto('/');
   await waitForMap(page);
@@ -94,8 +106,8 @@ test('panning stops 50 km past the borders', async ({ page, stubNetwork }) => {
     const last = lastCounts(net);
     return last && last.zoom <= 9 && last.west < AREA.west;
   }, { timeout: 15_000 }).toBe(true);
-  // The count grid widens the box by up to one cell; nothing further west.
-  expect(lastCounts(net).west).toBeGreaterThan(BOUNDS_WEST - 1);
+  // The count grid widens the box by up to one cell (0.18 degrees at zoom 9); nothing further west.
+  expect(lastCounts(net).west).toBeGreaterThan(BOUNDS_WEST - 0.2);
 });
 
 test('the notice can be closed and stays closed in this session', async ({ page, stubNetwork }) => {
@@ -132,7 +144,7 @@ test.describe('on a phone', () => {
     await page.goto('/');
     await waitForMap(page);
 
-    await zoomOutFully(page);
+    await zoomOutFully(page, net);
     await expect.poll(() => showsBenelux(lastCounts(net)), { timeout: 15_000 }).toBe(true);
   });
 
