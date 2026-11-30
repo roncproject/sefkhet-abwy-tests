@@ -85,7 +85,7 @@ servers:
 | `coverage.spec.js` | A visitor in the US gets the whole Benelux and a notice, without a way elsewhere | A position outside the bounds opens the covered area instead of an empty map |
 | | A map of Cologne says what is covered, and the button goes there | A view of the margin without data is explained, with the way back |
 | | Zooming out stops at the whole Benelux | The lowest zoom shows the Benelux, not the world |
-| | Panning stops 50 km past the borders | The map stays within its bounds |
+| | Panning stops 10 km past the borders | The map stays within its bounds |
 | | The notice can be closed and stays closed in this session | The notice does not keep coming back |
 | | No notice in the covered area, for a visitor from elsewhere | It goes by the map area, not the visitor's country |
 | | No notice just across the border | A view that still shows covered area is left alone |
