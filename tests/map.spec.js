@@ -319,24 +319,36 @@ test('the mouse wheel zooms one whole level per step', async ({ page, stubNetwor
   await expect.poll(() => width() / start).toBeCloseTo(1, 1);
 });
 
+// The app waits 120 ms after the map settles before it asks (FETCH_DELAY_MS), so
+// a next step within that time cancels the request. Real time made this flaky on
+// busy runners (tests #26): the test drives the page's clock instead.
 test('quick wheel steps ask for the final zoom level, not for each step', async ({ page, stubNetwork }) => {
   const { placesRequests } = await stubNetwork();
+  await page.clock.install();
   await page.goto('/');
   await waitForMap(page);
   await expect.poll(() => placesRequests.length).toBeGreaterThan(0);
+  // From here on, the page's time moves only when the test says so.
+  await page.clock.pauseAt(Date.now() + 5_000);
   const width = () => { const r = placesRequests.at(-1); return r.east - r.west; };
   const start = width();
   const seen = placesRequests.length;
   const { x, y } = await mapCentre(page);
-  await page.mouse.move(x, y);
+  const wheelStep = () => page.evaluate(({ x, y }) => {
+    document.elementFromPoint(x, y).dispatchEvent(new WheelEvent('wheel', { deltaY: 100, clientX: x, clientY: y, bubbles: true, cancelable: true }));
+  }, { x, y });
 
   // The device fix opens at zoom 17; three steps out is 14, still street level.
+  // One step settles after about 420 ms and is asked for at about 540 ms, so each
+  // next step comes after the map has settled but before the request goes out.
   for (let i = 0; i < 3; i++) {
-    await page.mouse.wheel(0, 100);
-    await pause(page, 120);  // a quick user's rhythm between wheel steps
+    await wheelStep();
+    await page.clock.runFor(470);
   }
-  await expect.poll(() => width() / start, { timeout: 10_000 }).toBeCloseTo(8, 0);
-  await holds(page, 500, () => expect(placesRequests.length - seen).toBeLessThanOrEqual(2));
+  await page.clock.runFor(1_000);
+  await expect.poll(() => placesRequests.length).toBeGreaterThan(seen);
+  await holds(page, 500, () => expect(placesRequests.length - seen).toBe(1));
+  expect(width() / start).toBeCloseTo(8, 0);
 });
 
 test('zoom in and zoom out move the map', async ({ page, stubNetwork }) => {
