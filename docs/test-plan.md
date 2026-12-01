@@ -75,7 +75,7 @@ servers:
 
 ## 5. Test inventory
 
-74 tests.
+76 tests.
 
 | File | Test | Proves |
 |---|---|---|
@@ -148,6 +148,8 @@ servers:
 | | `/api/geo` uses the Vercel headers when reached directly | Header parsing. *Skipped on Vercel* (§6) |
 | | `/api/geo` prefers the Cloudflare headers behind the proxy | Behind Cloudflare, the visitor's own position wins |
 | | Serves the manifest and registers the service worker | The app is installable |
+| `performance.spec.js` | The map opens, shows tiles and asks for data within the time limits | The app's own speed with the network stubbed: largest contentful paint under 5 s, map ready and first tiles under 8 s, first data request under 9 s (app #111). Generous for CI runners without a graphics card; the numbers are printed in the log |
+| | After a drag, the map asks for the new view within the time limit | The request for a new view goes out within 2 s of letting go |
 
 ## 6. Entry, exit and known deviations
 
@@ -192,3 +194,4 @@ servers:
 | No accessibility audit | Contrast or labelling problems go unnoticed | `@axe-core/playwright` on the map and every panel |
 | Position symbol outside the bounds | That no symbol is drawn for a visitor outside the Benelux is not checked: the symbol is drawn on the map's canvas | A test hook that reports what the map draws, or a screenshot comparison |
 | No visual checks | Layout regressions go unnoticed | Screenshot comparison for the map and panels |
+| Speed of the servers | The timing tests stub the network, so a slow API or database is not measured | API timing against acceptance, weekly (app #111, layer 3) |
