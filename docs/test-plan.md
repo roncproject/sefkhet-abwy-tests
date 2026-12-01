@@ -75,7 +75,7 @@ servers:
 
 ## 5. Test inventory
 
-76 tests.
+81 tests.
 
 | File | Test | Proves |
 |---|---|---|
@@ -148,6 +148,11 @@ servers:
 | | `/api/geo` uses the Vercel headers when reached directly | Header parsing. *Skipped on Vercel* (§6) |
 | | `/api/geo` prefers the Cloudflare headers behind the proxy | Behind Cloudflare, the visitor's own position wins |
 | | Serves the manifest and registers the service worker | The app is installable |
+| `update.spec.js` | With Chrome's "Update on reload", the page does not reload by itself | The reload loop of 1 Dec 2026 cannot come back (app #119) |
+| | Later hides the bar, and the page stays as it is | A new version never interrupts the visitor |
+| | A new version shows a bar, waits, and reloads when the visitor asks | Updates are offered, not forced, and *Reload* switches to the new version |
+| | A reload returns to the same view instead of the position | The view is kept in the tab across a reload |
+| | A new visit in another tab opens on the position, not on a kept view | The kept view stays in its own tab |
 | `performance.spec.js` | The map opens, shows tiles and asks for data within the time limits | The app's own speed with the network stubbed: largest contentful paint under 5 s, map ready and first tiles under 8 s, first data request under 9 s (app #111). Generous for CI runners without a graphics card; the numbers are printed in the log |
 | | After a drag, the map asks for the new view within the time limit | The request for a new view goes out within 2 s of letting go |
 
