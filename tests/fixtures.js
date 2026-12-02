@@ -162,6 +162,18 @@ export const LUXEMBOURG = {
   latitude: DEVICE.latitude, longitude: DEVICE.longitude,
 };
 
+/** A Dutch municipal monument, from Wikidata (app issue #55): Feyenoord's stadium. */
+export const MUNICIPAL = {
+  kind: 'monument', source: 'wikidata-gm',
+  id: 'Q330298', number: null,
+  name: 'Stadion Feĳenoord', names: null,
+  type: 'Gemeentelijk monument', address: 'Van Zandvlietplein 1', place: 'Rotterdam',
+  status: 'protected', since: '1991-10-29', reference: 'Q330298', country: 'NL',
+  url: 'https://www.wikidata.org/wiki/Q330298',
+  wikipedia: { nl: 'Stadion Feijenoord', en: 'De Kuip' },
+  latitude: DEVICE.latitude, longitude: DEVICE.longitude,
+};
+
 /**
  * What /api/monument-counts answers: one cell at the device position, so it
  * sits at the map centre, and one a little to the north-east.

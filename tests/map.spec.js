@@ -8,7 +8,7 @@
  * catch swapped latitude and longitude. The first stubbed monument sits at the
  * device position, which is the centre of the map, so a click there hits it.
  */
-import { test, expect, waitForMap, holds, pause, DEVICE, PLACES, ARTWORK, BRUSSELS, ANTWERP, WALLONIA, LUXEMBOURG, WITTE_HUIS, POEM } from './fixtures.js';
+import { test, expect, waitForMap, holds, pause, DEVICE, PLACES, ARTWORK, BRUSSELS, ANTWERP, WALLONIA, LUXEMBOURG, MUNICIPAL, WITTE_HUIS, POEM } from './fixtures.js';
 
 async function mapCentre(page) {
   const box = await page.getByRole('application', { name: 'Map centred on your location' }).boundingBox();
@@ -224,6 +224,19 @@ test('a Luxembourg monument shows Luxembourgish and French side by side, its pro
   await expect(card.getByRole('link', { name: /^Wikipedia/ })).toHaveText(['Wikipedia LB ↗', 'Wikipedia FR ↗']);
   const link = card.getByRole('link', { name: `Wikidata ${LUXEMBOURG.reference}` });
   await expect(link).toHaveAttribute('href', LUXEMBOURG.url);
+  await expect(card).toContainText('Source: Wikidata (CC0)');
+});
+
+// Municipal monuments come from Wikidata (app issue #55); the card says what protects them.
+test('a Dutch municipal monument shows its protection, address, Wikidata and Wikipedia', async ({ page, stubNetwork }) => {
+  const card = await openCard(page, stubNetwork, MUNICIPAL, `Monument: ${MUNICIPAL.name}`);
+  await expect(card.getByRole('heading')).toHaveText(MUNICIPAL.name);
+  await expect(card).toContainText(MUNICIPAL.address);
+  await expect(card).toContainText(MUNICIPAL.place);
+  await expect(card).toContainText('Gemeentelijk monument · protected since 1991');
+  await expect(card.getByRole('link', { name: `Wikidata ${MUNICIPAL.reference}` })).toHaveAttribute('href', MUNICIPAL.url);
+  // Dutch first, as elsewhere in the Netherlands.
+  await expect(card.getByRole('link', { name: /^Wikipedia/ })).toHaveText(['Wikipedia NL ↗']);
   await expect(card).toContainText('Source: Wikidata (CC0)');
 });
 

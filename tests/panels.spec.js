@@ -127,6 +127,7 @@ test('Data says where the data comes from and that nothing is copied', async ({ 
     await expect(data).toContainText(source);
   }
   await expect(data).toContainText('for Wallonia the official description');
+  await expect(data).toContainText('Municipal monuments');
   await expect(data).toContainText('No other descriptions, no photos and no poems are copied, and nothing is taken from other websites');
   await expect(data.getByRole('link', { name: 'hello@sefkhet-abwy.dev' })).toBeVisible();
 });
