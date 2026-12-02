@@ -75,7 +75,7 @@ servers:
 
 ## 5. Test inventory
 
-82 tests.
+87 tests.
 
 | File | Test | Proves |
 |---|---|---|
@@ -149,6 +149,11 @@ servers:
 | | `/api/geo` uses the Vercel headers when reached directly | Header parsing. *Skipped on Vercel* (§6) |
 | | `/api/geo` prefers the Cloudflare headers behind the proxy | Behind Cloudflare, the visitor's own position wins |
 | | Serves the manifest and registers the service worker | The app is installable |
+| `install.spec.js` | Without an install prompt, Install the app leads to the how-to on The map | Safari and Firefox users get the steps (app #126) |
+| | With The map already open, Install the app still scrolls to the how-to | A link to a section works on the page that is already open |
+| | Where the browser can install, Install the app shows its prompt | Chrome, Edge and Android install in one step |
+| | Once installed, the menu has no install entry | No install offer inside the installed app |
+| | The installed app's shortcuts open existing pages | The manifest's shortcuts follow the menu pages |
 | `update.spec.js` | With Chrome's "Update on reload", the page does not reload by itself | The reload loop of 1 Dec 2026 cannot come back (app #119) |
 | | Later hides the bar, and the page stays as it is | A new version never interrupts the visitor |
 | | A new version shows a bar, waits, and reloads when the visitor asks | Updates are offered, not forced, and *Reload* switches to the new version |
