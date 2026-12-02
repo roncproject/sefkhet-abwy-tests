@@ -25,6 +25,15 @@ test('without an install prompt, Install the app leads to the how-to on The map'
   await expect(page.locator('.panel-body')).toContainText('Add to Home Screen');
 });
 
+test('with The map already open, Install the app still scrolls to the how-to', async ({ page }) => {
+  await page.goto('/map-guide');
+  const howTo = page.getByRole('heading', { level: 2, name: 'Use it as an app' });
+  await expect(howTo).not.toBeInViewport();
+  const menu = await openMenu(page);
+  await menu.getByRole('link', { name: 'Install the app' }).click();
+  await expect(howTo).toBeInViewport();
+});
+
 test('where the browser can install, Install the app shows its prompt', async ({ page }) => {
   await page.goto('/');
   // What Chrome, Edge and Android fire when the app can be installed.

@@ -29,7 +29,7 @@ is refused.
 | `tests/install.spec.js` | *Install the app* in the menu: the how-to without a prompt · the browser's prompt where there is one · gone once installed · the app's shortcuts open existing pages |
 | `tests/update.spec.js` | With Chrome's *Update on reload* the page does not loop · a new version shows a bar and waits · *Later* hides it · *Reload* switches to the new version · a reload keeps the view · another tab opens on the position |
 
-85 tests in all. The [test plan](docs/test-plan.md) describes the levels,
+86 tests in all. The [test plan](docs/test-plan.md) describes the levels,
 environments, test data, entry and exit criteria, and known gaps.
 
 ## Running them
