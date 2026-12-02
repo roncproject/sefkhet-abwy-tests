@@ -75,7 +75,7 @@ servers:
 
 ## 5. Test inventory
 
-86 tests.
+87 tests.
 
 | File | Test | Proves |
 |---|---|---|
@@ -102,6 +102,7 @@ servers:
 | | Clicking a Flemish monument opens its card with a link to the Flemish inventory | The Flemish card and its source link |
 | | A Walloon monument shows its description, municipality and official record, Wikipedia in French | The Walloon card: no address, the municipality, the record link, French article first |
 | | A Luxembourg monument shows Luxembourgish and French side by side, its protection and Wikidata | The Luxembourg card: both languages, Luxembourgish first, the official protection term, Wikidata link and credit |
+| | A Dutch municipal monument shows its protection, address, Wikidata and Wikipedia | Municipal monuments from Wikidata (app #55) are shown and credited |
 | | The map credits OpenStreetMap, linked to its copyright page | The attribution OSM's guidelines ask for, on the map itself |
 | | The map credit links to OpenStreetMap's page for reporting a map issue | The "Report a map issue" link OSM's tile policy recommends |
 | | Below street level, asks for counts instead of monuments | The zoomed-out mode requests counts for the visible area |
