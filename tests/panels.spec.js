@@ -22,8 +22,9 @@ test.beforeEach(async ({ stubNetwork }) => {
 test('the menu lists the six pages in order', async ({ page }) => {
   await page.goto('/');
   await page.getByRole('button', { name: 'Open menu' }).click();
+  // The six pages, then "Install the app" (install.spec.js).
   const links = page.locator('.menu-list a');
-  await expect(links).toHaveText(PAGES.map(([, title]) => title));
+  await expect(links).toHaveText([...PAGES.map(([, title]) => title), 'Install the app']);
   for (const [i, [path]] of PAGES.entries()) await expect(links.nth(i)).toHaveAttribute('href', path);
 });
 

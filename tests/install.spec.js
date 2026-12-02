@@ -1,0 +1,65 @@
+/**
+ * Installing the app on the home screen (app issue #126): "Install the app"
+ * in the menu shows the browser's own prompt where there is one, and leads to
+ * the how-to on The map page where there isn't. Installed, it is gone.
+ */
+import { test, expect } from './fixtures.js';
+
+test.beforeEach(async ({ stubNetwork }) => {
+  await stubNetwork();
+});
+
+async function openMenu(page) {
+  await page.getByRole('button', { name: 'Open menu' }).click();
+  return page.locator('.menu-list');
+}
+
+test('without an install prompt, Install the app leads to the how-to on The map', async ({ page }) => {
+  await page.goto('/');
+  const menu = await openMenu(page);
+  await menu.getByRole('link', { name: 'Install the app' }).click();
+
+  await expect(page).toHaveURL('/map-guide#install');
+  const howTo = page.getByRole('heading', { level: 2, name: 'Use it as an app' });
+  await expect(howTo).toBeInViewport();
+  await expect(page.locator('.panel-body')).toContainText('Add to Home Screen');
+});
+
+test('where the browser can install, Install the app shows its prompt', async ({ page }) => {
+  await page.goto('/');
+  // What Chrome, Edge and Android fire when the app can be installed.
+  await page.evaluate(() => {
+    const event = new Event('beforeinstallprompt', { cancelable: true });
+    event.prompt = async () => { window.installPrompted = true; };
+    event.userChoice = Promise.resolve({ outcome: 'dismissed' });
+    window.dispatchEvent(event);
+  });
+  const menu = await openMenu(page);
+  await menu.getByRole('link', { name: 'Install the app' }).click();
+
+  await expect.poll(() => page.evaluate(() => window.installPrompted === true)).toBe(true);
+  await expect(page).toHaveURL('/');   // no page opened
+});
+
+test('once installed, the menu has no install entry', async ({ page }) => {
+  // The app runs from the home screen: display-mode standalone.
+  await page.addInitScript(() => {
+    const original = window.matchMedia.bind(window);
+    window.matchMedia = (query) => (query.includes('display-mode: standalone')
+      ? { matches: true, media: query, addEventListener() {}, removeEventListener() {} }
+      : original(query));
+  });
+  await page.goto('/');
+  const menu = await openMenu(page);
+  await expect(menu.getByRole('link', { name: 'About' })).toBeVisible();
+  await expect(menu.getByRole('link', { name: 'Install the app' })).toHaveCount(0);
+});
+
+test('the installed app\'s shortcuts open existing pages', async ({ page, request }) => {
+  const { shortcuts } = await (await request.get('/manifest.webmanifest')).json();
+  expect(shortcuts.map((s) => s.name)).toEqual(['The map', 'Data', 'About']);
+  for (const { name, url } of shortcuts) {
+    await page.goto(url);
+    await expect(page.getByRole('heading', { level: 1, name })).toBeVisible();
+  }
+});
