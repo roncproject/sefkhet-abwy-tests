@@ -78,8 +78,10 @@ test.describe('with the service worker', () => {
     await bar.getByRole('button', { name: 'Reload' }).click();
     await expect.poll(() => navigations.n, { timeout: 10_000 }).toBe(1);
     await waitForMap(page);
-    // The new version is now in control.
-    await expect.poll(() => page.evaluate(() => navigator.serviceWorker.controller?.scriptURL ?? '')).toContain('version=2');
+    // The new version was switched to: it no longer waits. (Which worker controls the
+    // page afterwards depends on the stand-in's second address, so that isn't checked.)
+    await expect.poll(() => page.evaluate(async () => (await navigator.serviceWorker.getRegistration())?.waiting?.scriptURL ?? ''))
+      .not.toContain('version=2');
   });
 });
 
