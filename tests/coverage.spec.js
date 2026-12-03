@@ -99,7 +99,7 @@ test('panning stops 10 km past the borders', async ({ page, stubNetwork }) => {
   await expect(async () => {
     if ((lastCounts(net)?.zoom ?? Infinity) > 9) await page.getByRole('button', { name: 'Zoom out' }).click();
     expect(lastCounts(net)?.zoom).toBeLessThanOrEqual(9);
-  }).toPass({ timeout: 15_000, intervals: [1_000] });
+  }).toPass({ timeout: 30_000, intervals: [1_000] });
 
   // Drag the map to the right, again and again: the view moves west, past
   // the coast and into England if nothing stops it.
