@@ -1,0 +1,7 @@
+# zizmor (#79): every action pinned to a commit, GitHub's own included.
+# By default zizmor accepts a version tag for actions/* and github/*.
+rules:
+  unpinned-uses:
+    config:
+      policies:
+        "*": hash-pin
