@@ -78,10 +78,11 @@ limit is reached.
 (`eslint.config.js`). On every pull request, a lint error fails the check.
 
 **Security scans:** gitleaks (no key, token or bypass value in the code or its
-history), actionlint and zizmor (the workflows) scan this repository from the private
-app repository, weekly and on its pull requests, so their results are private. To
-catch a key before it is even committed, install [gitleaks](https://github.com/gitleaks/gitleaks)
-and run `gitleaks git --pre-commit --staged` before a commit (or add it as a pre-commit
+history), actionlint and zizmor (the workflows) scan this repository every day from
+the private app repository, so their results are private. That is after the fact: a
+pull request here is not scanned before it is merged. So install
+[gitleaks](https://github.com/gitleaks/gitleaks) and run
+`gitleaks git --pre-commit --staged` before every commit (or add it as a pre-commit
 hook).
 
 **AI review:** CodeRabbit reviews pull requests here (`.coderabbit.yaml`). Comment
@@ -98,5 +99,5 @@ The test code and setup are public; the results are not (app #137).
   tests load. This repository holds no secrets and runs nothing against the app.
 - **The private app repository** runs these tests against a fresh build on every
   pull request, against the acceptance environment every Monday and on demand, and
-  the security scans of this repository. Only the owner can read those results.
+  the security scans of this repository every day. Only the owner can read those results.
   No reports or traces are uploaded.
