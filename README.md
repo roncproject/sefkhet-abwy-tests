@@ -77,9 +77,12 @@ limit is reached.
 **Code checks:** `npm run lint` runs ESLint with Playwright's and SonarQube's rules
 (`eslint.config.js`). On every pull request, a lint error fails the check.
 
-**Security scans** (`security.yml`): gitleaks checks that no key, token or bypass value
-is in the code or its history (this repository is public), and actionlint and zizmor
-check the workflows. They run on every pull request, on the runner only.
+**Security scans:** gitleaks (no key, token or bypass value in the code or its
+history), actionlint and zizmor (the workflows) scan this repository from the private
+app repository, weekly and on its pull requests, so their results are private. To
+catch a key before it is even committed, install [gitleaks](https://github.com/gitleaks/gitleaks)
+and run `gitleaks git --pre-commit --staged` before a commit (or add it as a pre-commit
+hook).
 
 **AI review:** CodeRabbit reviews pull requests here (`.coderabbit.yaml`). Comment
 `@coderabbitai review` on a pull request to start a review.
@@ -89,8 +92,11 @@ deployment's protection bypass value. It is sent only to the app's own address.
 
 ## Continuous integration
 
-- The app's own repository runs these tests against a fresh build on every
-  pull request.
-- This repository runs them against the acceptance environment every Monday and
-  on demand (Actions → Acceptance tests → Run workflow). Its address and bypass
-  value are repository secrets. No reports or traces are uploaded.
+The test code and setup are public; the results are not (app #137).
+
+- **Here**, a pull request only checks that the test code passes lint and that the
+  tests load. This repository holds no secrets and runs nothing against the app.
+- **The private app repository** runs these tests against a fresh build on every
+  pull request, against the acceptance environment every Monday and on demand, and
+  the security scans of this repository. Only the owner can read those results.
+  No reports or traces are uploaded.
