@@ -259,8 +259,9 @@ Check the log for `flaky` from time to time, not only red runs.
 gives (a request, a state, an attribute), or drive the page's clock.
 
 - `waitForSettled(page, n)` waits until the map has stopped and drawn `n`
-  markers. The app sets `data-settled-markers` on the map when it is idle and
-  removes it while it moves or redraws. Use it before a tap that must hit, or
+  markers. The app sets `data-settled-markers` on the map once it has stopped,
+  has no markers on the way and has drawn everything, and removes it from a move
+  or a filter change until the new markers are drawn. Use it before a tap that must hit, or
   must miss, a marker.
 - `holds(page, ms, check)` watches that something stays true for a while: for
   what must *not* happen.
