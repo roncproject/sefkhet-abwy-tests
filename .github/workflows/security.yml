@@ -1,0 +1,54 @@
+name: Security scans
+
+# Three free scanners that run on the runner; nothing is sent to another
+# service (app #79):
+# - gitleaks: no key, token or bypass value in the code or anywhere in its
+#   history (this repository is public: it matters most here);
+# - actionlint: the workflows are valid;
+# - zizmor: the workflows are safe: pinned actions, no stored credentials,
+#   minimal permissions, no script injection.
+# The scanners are downloaded at fixed versions and checked against fixed
+# SHA-256 hashes. To upgrade one: change its version and hash together.
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  scan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262  # v4.4.0
+        with:
+          persist-credentials: false
+          fetch-depth: 0   # the whole history, for gitleaks
+
+      - name: Download the scanners
+        run: |
+          mkdir -p "$RUNNER_TEMP/bin" && cd "$RUNNER_TEMP/bin"
+          get() {
+            curl -sSfL -o "$2" "$1"
+            echo "$3  $2" | sha256sum -c --quiet
+            tar xzf "$2"
+          }
+          get https://github.com/gitleaks/gitleaks/releases/download/v8.30.1/gitleaks_8.30.1_linux_x64.tar.gz \
+            gitleaks.tar.gz 551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb
+          get https://github.com/rhysd/actionlint/releases/download/v1.7.12/actionlint_1.7.12_linux_amd64.tar.gz \
+            actionlint.tar.gz 8aca8db96f1b94770f1b0d72b6dddcb1ebb8123cb3712530b08cc387b349a3d8
+          get https://github.com/zizmorcore/zizmor/releases/download/v1.30.1/zizmor-x86_64-unknown-linux-gnu.tar.gz \
+            zizmor.tar.gz e65324f4430c2717591937edcec90ccbefaf14c174f8ec9415e03ca875b46e1a
+          echo "$RUNNER_TEMP/bin" >> "$GITHUB_PATH"
+
+      - name: gitleaks (secrets in the code and its history)
+        run: gitleaks git . --redact --no-banner
+
+      - name: actionlint (the workflows are valid)
+        run: actionlint -color
+
+      - name: zizmor (the workflows are safe)
+        run: zizmor --offline --format github .github/workflows
