@@ -65,11 +65,13 @@ The expectation is that **all** checks are green before a change is merged.
 |---|---|---|---|
 | **Local** | `http://localhost:4173` (`npm run build`, then `npx vite preview --port 4173` in the app) | Stubs in the browser; the server functions run locally (see below) | Development |
 | **App CI** | `localhost` on a GitHub runner | Stubs; no database | Every pull request in the app repository |
-| **Acceptance** | A protected Vercel preview of the app's `acceptance` branch | Stubs in the browser; its own database for the server functions and manual checks | Before a change goes live. This repository runs the suite on every pull request (a required check), every Monday, and on demand |
+| **Acceptance** | A protected Vercel preview of the app's `acceptance` branch | Stubs in the browser; its own database for the server functions and manual checks | Before a change goes live. This repository runs the suite against it every Monday and on demand |
 | **Production** | `www.sefkhet-abwy.dev` | Live | **Never tested.** `playwright.config.js` refuses the live address |
 
-- **Pull requests here** must pass the `acceptance` check, which runs the suite
-  against acceptance, before they can be merged.
+- **Pull requests here** must pass the `acceptance` check before they can be
+  merged. On a pull request that check only loads the tests (`--list`): it does
+  not run them against acceptance. The tests of a pull request run in full in
+  the app's CI, when the app has a branch with the same name, or by hand.
 - **The app's CI** uses this repository's branch with the same name as the app
   branch, if there is one, otherwise `main` (§8).
 - **Locally**, the server functions read the app folder's `.env.local`. The
@@ -232,7 +234,8 @@ The tests, grouped by what could go wrong. Every test is listed once.
 
 - **Before merging** to the app's `main`: app CI green (lint, end-to-end with the
   size budget, audit), and the review done.
-- **Before merging** here: the `acceptance` check green.
+- **Before merging** here: the `acceptance` check green (the tests load), and the
+  tests passing in the app's CI or locally.
 - **Before release**, for larger changes: the change on the `acceptance` branch,
   the acceptance run green, and a manual check of the acceptance address.
 - **Known skips:** the two `/api/geo` tests that set `x-vercel-ip-*` headers skip
