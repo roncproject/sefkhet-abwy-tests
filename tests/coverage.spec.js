@@ -27,18 +27,18 @@ const showsBenelux = (box) =>
   box && box.west <= AREA.west && box.east >= AREA.east && box.south <= AREA.south && box.north >= AREA.north;
 
 /**
- * Click Zoom out one level at a time until the map stops asking for a new
- * level. Clicks without a pause land before the previous zoom has started and
- * are lost, which made the lowest level depend on the machine's speed.
+ * Zooms out until the Zoom out button says it can go no further (app #118:
+ * aria-disabled at the lowest level). A click during a zoom can be lost on a
+ * slow machine, so it clicks again until the button reports the end. Waiting
+ * up to 2 s for a request after each click instead gave up too early on busy
+ * runners: 7 of 26 CI runs in early December 2026 needed a retry (app #118).
  */
-async function zoomOutFully(page, net) {
-  for (let i = 0; i < 14; i++) {
-    const asked = net.countsRequests.length;
-    await page.getByRole('button', { name: 'Zoom out' }).click();
-    const moved = await expect.poll(() => net.countsRequests.length, { timeout: 2_000 })
-      .toBeGreaterThan(asked).then(() => true, () => false);
-    if (!moved) return;
-  }
+async function zoomOutFully(page) {
+  const out = page.getByRole('button', { name: 'Zoom out' });
+  await expect(async () => {
+    if (await out.getAttribute('aria-disabled') !== 'true') await out.click();
+    await expect(out).toHaveAttribute('aria-disabled', 'true', { timeout: 1_500 });
+  }).toPass({ timeout: 45_000 });
 }
 
 test.use({ permissions: [] });
@@ -70,15 +70,23 @@ test('a map of Cologne says what is covered, and the button goes there', async (
   }, { timeout: 15_000 }).toBe(true);
 });
 
-test('zooming out stops at the whole Benelux', async ({ page, stubNetwork }) => {
+test('zooming out stops at the whole Benelux, and the button says so', async ({ page, stubNetwork }) => {
   const net = await stubNetwork({ cells: [] });
   await page.goto('/');
   await waitForMap(page);
+  const zoomIn = page.getByRole('button', { name: 'Zoom in' });
+  const zoomOut = page.getByRole('button', { name: 'Zoom out' });
+  await expect(zoomOut).not.toHaveAttribute('aria-disabled', 'true');
 
-  await zoomOutFully(page, net);
+  await zoomOutFully(page);
   await expect.poll(() => showsBenelux(lastCounts(net)), { timeout: 15_000 }).toBe(true);
   const box = lastCounts(net);
   expect(box.east - box.west).toBeLessThan(20);
+
+  // Only Zoom out is at its end; one step in and it can go out again.
+  await expect(zoomIn).not.toHaveAttribute('aria-disabled', 'true');
+  await zoomIn.click();
+  await expect(zoomOut).not.toHaveAttribute('aria-disabled', 'true');
 });
 
 test('panning stops 10 km past the borders', async ({ page, stubNetwork }) => {
@@ -91,7 +99,7 @@ test('panning stops 10 km past the borders', async ({ page, stubNetwork }) => {
   await expect(async () => {
     if ((lastCounts(net)?.zoom ?? Infinity) > 9) await page.getByRole('button', { name: 'Zoom out' }).click();
     expect(lastCounts(net)?.zoom).toBeLessThanOrEqual(9);
-  }).toPass({ timeout: 15_000, intervals: [1_000] });
+  }).toPass({ timeout: 30_000, intervals: [1_000] });
 
   // Drag the map to the right, again and again: the view moves west, past
   // the coast and into England if nothing stops it.
@@ -144,7 +152,7 @@ test.describe('on a phone', () => {
     await page.goto('/');
     await waitForMap(page);
 
-    await zoomOutFully(page, net);
+    await zoomOutFully(page);
     await expect.poll(() => showsBenelux(lastCounts(net)), { timeout: 15_000 }).toBe(true);
   });
 

@@ -68,20 +68,27 @@ test('after a drag, the map asks for the new view within the time limit', async 
   const box = await page.getByRole('application', { name: 'Map centred on your location' }).boundingBox();
   const x = box.x + box.width / 2;
   const y = box.y + box.height / 2;
-  const before = placesRequests.length;
+  // The release is timed in the page, at the pointerup itself.
+  await page.evaluate(() => {
+    window.addEventListener('pointerup', () => { window.releasedAt = performance.now(); }, { capture: true, once: true });
+  });
   await page.mouse.move(x, y);
   await page.mouse.down();
   await page.mouse.move(x - 200, y - 100, { steps: 5 });
   await page.mouse.up();
-  const releasedAt = await page.evaluate(() => performance.now());
+  const releasedAt = await page.evaluate(() => window.releasedAt);
+  expect(releasedAt, 'the release was seen').toBeGreaterThan(0);
 
-  await expect.poll(() => placesRequests.length).toBeGreaterThan(before);
-  const askedAt = await page.evaluate((after) => {
+  // Wait for a request that started after the release. Counting requests is
+  // not enough: a late one from the first load could start during the drag
+  // (app #118: 9 of 10 runs on their own failed that way).
+  const firstAfter = () => page.evaluate((after) => {
     const entries = performance.getEntriesByType('resource')
       .filter((e) => e.name.includes('/api/places') && e.startTime > after);
     return entries.length ? entries[0].startTime : null;
   }, releasedAt);
-  expect(askedAt, 'a places request after the drag').not.toBeNull();
+  await expect.poll(firstAfter, { message: 'a places request after the drag' }).not.toBeNull();
+  const askedAt = await firstAfter();
 
   const afterPan = Math.round(askedAt - releasedAt);
   console.log('After a drag (ms):', afterPan);

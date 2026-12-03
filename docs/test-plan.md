@@ -2,31 +2,44 @@
 
 | | |
 |---|---|
-| **Applies to** | The SEFKHET-ABWY map app, as deployed at [www.sefkhet-abwy.dev](https://www.sefkhet-abwy.dev) from November 2026 |
+| **Applies to** | The SEFKHET-ABWY map app, as deployed at [www.sefkhet-abwy.dev](https://www.sefkhet-abwy.dev), as of December 2026 |
 | **Related** | [README](../README.md) · [`playwright.config.js`](../playwright.config.js) · [`tests/`](../tests) |
 
 This document describes how the app is tested: what is covered, where the
-tests run, which data they use, and what is not covered yet. The app's source
-is private; these tests are public because they need only the address of a
-running copy.
+tests run, which data they use, how flaky tests are handled, and what is not
+covered yet. The app's source is private; these tests are public because they
+need only the address of a running copy.
 
 ## 1. Scope
 
 **In scope**
 
-- The map: device and IP position, monuments and public artworks near the map
-  centre, counts when zoomed out, the cards for Dutch, Brussels, Flemish, Walloon and Luxembourg
-  monuments and for artworks, map controls.
-- The panels: About, Legal and Contact, by menu and by direct address.
-- The server functions: `/api/health`, `/api/geo`, `/api/places` (through the
-  map) and `/api/monument-counts`.
-- The platform around the app: Content-Security-Policy, recovery after a
-  deploy, the installable app (manifest and service worker).
-- Dependencies: known vulnerabilities in the packages the app uses.
+- **Location and coverage:** device and IP position, the fallback, the covered
+  area (the Netherlands, Belgium and Luxembourg), the map's bounds and the
+  coverage notice.
+- **The map:** monuments and public art in the visible area, counts when zoomed
+  out, the zoom and centre controls, the mouse wheel, the OpenStreetMap credit.
+- **Cards and labels:** the card of every source (Dutch rijksmonumenten and
+  municipal monuments, Brussels, Flanders, Wallonia, Luxembourg, public art, wall
+  poems), the languages side by side, the links and credits; hover labels.
+- **The filter:** monuments, public art and its six groups.
+- **The pages:** About, The map, Data, Sefkhet-Abwy, Legal and Contact, by menu,
+  by address (also with a `#section`), by links between them; Back and Close.
+- **Install and updates:** the *Install the app* entry, the manifest and its
+  shortcuts, the offline start, the update bar and the kept view.
+- **The server functions:** `/api/health` (also the database check and HEAD),
+  `/api/geo`, `/api/places` and `/api/monument-counts`, with their input checks.
+- **The platform:** the Content-Security-Policy, no requests to other parties,
+  the published software licences, recovery after a deploy.
+- **Speed:** the app's own loading and reaction times, with the network stubbed.
 
-**Out of scope for now** (see §8)
+Outside this repository, the app repository checks the size of the built code,
+known vulnerabilities in its packages, and, every week, a backup of the
+acceptance database (§2).
 
-- The contents of the monument database, and the import that fills it.
+**Out of scope for now** (see §9)
+
+- The contents of the database and the imports that fill it.
 - Browsers other than Chromium, and real mobile devices.
 - Visual appearance, accessibility audits and load.
 
@@ -37,22 +50,34 @@ running copy.
 | Browser end-to-end | Playwright, Chromium | `tests/*.spec.js` | Local, app CI, acceptance | Drives the running app; network calls are stubbed (§4) |
 | API | Playwright request context | `tests/platform.spec.js` | Local, app CI, acceptance | Plain HTTP calls to `/api/*` |
 | Security headers | Playwright | `tests/platform.spec.js` | Local, app CI, acceptance | The page must carry a CSP, and the app must run under it without violations |
+| Timing | Playwright, browser timings | `tests/performance.spec.js` | Local, app CI, acceptance | Generous limits; the numbers are printed in the log (README) |
+| Size budget | `npm run size` | App repository, `e2e.yml` | Every app pull request | The built JavaScript and CSS must stay under a set size |
+| Backup check | `npm run backup`, `npm run restore -- --verify` | App repository, `backup-check.yml` | Every Monday, and on demand | Backs up the acceptance database on the runner, reads every file back and compares the counts. Read-only |
 | Dependency audit | `npm audit` | App repository, `audit.yml` | Every push and pull request, and every Monday | Runtime packages fail at any severity; build tools at high and critical |
-| Unit | — | — | — | None yet (§8) |
+| Static checks | ESLint (Playwright and SonarJS rules), knip | Both repositories | Every pull request | A lint error fails the check |
+| Unit | — | — | — | None yet (§9) |
 
-The expectation is that **all** suites are green before a change is merged.
+The expectation is that **all** checks are green before a change is merged.
 
 ## 3. Environments
 
 | Environment | Address | Data | Used for |
 |---|---|---|---|
-| **Local** | `http://localhost:4173` (`npm run build` and `npm run preview` in the app) | Stubs; the app's own server functions run locally | Development |
-| **App CI** | `localhost` on a GitHub runner | Stubs | Every pull request in the app repository |
-| **Acceptance** | A protected Vercel preview of the app's `acceptance` branch | Stubs, plus its own copy of the monument register for manual checks | Before a change goes live; this repository runs the suite every Monday and on demand |
+| **Local** | `http://localhost:4173` (`npm run build`, then `npx vite preview --port 4173` in the app) | Stubs in the browser; the server functions run locally (see below) | Development |
+| **App CI** | `localhost` on a GitHub runner | Stubs; no database | Every pull request in the app repository |
+| **Acceptance** | A protected Vercel preview of the app's `acceptance` branch | Stubs in the browser; its own database for the server functions and manual checks | Before a change goes live. This repository runs the suite on every pull request (a required check), every Monday, and on demand |
 | **Production** | `www.sefkhet-abwy.dev` | Live | **Never tested.** `playwright.config.js` refuses the live address |
 
-The local preview sends the same security headers as production, read from the
-app's Vercel configuration, so the CSP is tested everywhere.
+- **Pull requests here** must pass the `acceptance` check, which runs the suite
+  against acceptance, before they can be merged.
+- **The app's CI** uses this repository's branch with the same name as the app
+  branch, if there is one, otherwise `main` (§8).
+- **Locally**, the server functions read the app folder's `.env.local`. The
+  browser tests stub every call, so only the database health check
+  (`/api/health?check=database`) reaches whatever database that file names.
+- The local preview sends the same security headers as production, read from
+  the app's Vercel configuration, so the CSP is tested everywhere. It also
+  answers HEAD as Vercel does: only where a function exports it.
 
 The acceptance address and its protection bypass value are repository secrets.
 The bypass value is only sent to the app's own address, never to third
@@ -68,122 +93,185 @@ servers:
 | Stub | Answers | Content |
 |---|---|---|
 | Device position | The browser's geolocation | Hotel New York, Rotterdam (51.9054 N, 4.4874 E), accuracy 20 m |
-| `/api/geo` | IP position | None by default; Amsterdam in the IP-fallback test |
-| `/api/places` | Monuments and artworks near the centre, only the kinds in `kinds=` and groups in `art=` when given; also a mural (Melly Shum) and a wall poem found through Wikimedia Commons | Two real Rotterdam monuments, the first moved onto the device position; one real Rotterdam artwork (Wikidata), one real Brussels monument (urban.brussels) and one real Antwerp monument (Onroerend Erfgoed), and the Witte Huis in Rotterdam with its Wikipedia article, each likewise at the device position, for the card tests |
-| `/api/monument-counts` | Counts per grid cell | Two cells; the first at the device position |
+| `/api/geo` | IP position | None by default; Amsterdam, Chicago, Cologne and others in the location and coverage tests |
+| `/api/places` | Places in the visible box, only the kinds in `kinds=` and groups in `art=` when given | Real objects, each moved onto the device position for the card tests: two Rotterdam rijksmonumenten, the Witte Huis (with its Wikipedia articles), De Kuip (a municipal monument), a Rotterdam artwork, a mural (Melly Shum), a wall poem (Wikimedia Commons), and monuments in Brussels, Antwerp, Wallonia and Luxembourg |
+| `/api/monument-counts` | Counts per grid cell | Two cells, the first at the device position; none in the coverage tests |
 | OpenStreetMap tiles | Map tiles | A one-pixel PNG |
 
 ## 5. Test inventory
 
-87 tests.
+The tests, grouped by what could go wrong. Every test is listed once.
+`npx playwright test --list` gives the count (90 tests in December 2026).
 
-| File | Test | Proves |
+**Location and coverage**
+
+| Test | File | Proves |
 |---|---|---|
-| `location.spec.js` | Opens on the device position | A granted position centres the map |
-| | Uses the IP position when location is refused | The fallback order: device, then IP |
-| | Falls back to Rotterdam when there is no position | The app still opens with no position at all |
-| `coverage.spec.js` | A visitor in the US gets the whole Benelux and a notice, without a way elsewhere | A position outside the bounds opens the covered area instead of an empty map |
-| | A map of Cologne says what is covered, and the button goes there | A view of the margin without data is explained, with the way back |
-| | Zooming out stops at the whole Benelux | The lowest zoom shows the Benelux, not the world |
-| | Panning stops 10 km past the borders | The map stays within its bounds |
-| | The notice can be closed and stays closed in this session | The notice does not keep coming back |
-| | No notice in the covered area, for a visitor from elsewhere | It goes by the map area, not the visitor's country |
-| | No notice just across the border | A view that still shows covered area is left alone |
-| | On a phone, zooming out stops at the whole Benelux too | The lowest zoom follows the screen size |
-| | On a phone the notice fits and leaves the filter free | The layout on a narrow screen |
-| `map.spec.js` | Asks for monuments at the map centre, latitude and longitude in order | The places request carries the right coordinates, not swapped |
-| | Recovers by reloading once when a chunk is gone after a deploy | An old copy of the app recovers instead of showing an error |
-| | Asks for the places in the visible area, not a fixed circle | The request carries the visible box around the centre |
-| | Where the visible area holds too many places, shows counts at street level | A dense area shows counts instead of a cut-off set |
-| | Clicking a monument opens its card with a link to the register | Hit testing, the card's content and its link; Escape closes it |
-| | Clicking a public artwork opens its card with artist, year and a Wikidata link | The artwork card and its source link |
-| | Clicking a Brussels monument shows French and Dutch side by side and equal, with the decree | Bilingual Brussels: both names and addresses in full, the same style, French on the left; protection and decree link |
-| | A monument with a Wikipedia article links to it, in Dutch | The Wikipedia link (found through Wikidata) and its address; none where no article is known; Brussels shows French and Dutch side by side |
-| | Clicking a Flemish monument opens its card with a link to the Flemish inventory | The Flemish card and its source link |
-| | A Walloon monument shows its description, municipality and official record, Wikipedia in French | The Walloon card: no address, the municipality, the record link, French article first |
-| | A Luxembourg monument shows Luxembourgish and French side by side, its protection and Wikidata | The Luxembourg card: both languages, Luxembourgish first, the official protection term, Wikidata link and credit |
-| | A Dutch municipal monument shows its protection, address, Wikidata and Wikipedia | Municipal monuments from Wikidata (app #55) are shown and credited |
-| | The map credits OpenStreetMap, linked to its copyright page | The attribution OSM's guidelines ask for, on the map itself |
-| | The map credit links to OpenStreetMap's page for reporting a map issue | The "Report a map issue" link OSM's tile policy recommends |
-| | Below street level, asks for counts instead of monuments | The zoomed-out mode requests counts for the visible area |
-| | Tapping a count zooms in on it | Counts lead to the individual monuments |
-| | Says to zoom in when no counts are in view | The hint appears only when nothing is shown |
-| | The mouse wheel zooms one whole level per step | Tiles stay sharp, with no correction after the zoom |
-| | Quick wheel steps ask for the final zoom level, not for each step | No wasted database queries while zooming |
-| | Zoom in and zoom out move the map | The controls work and each change reloads monuments |
-| | "Centre on my location" returns after panning | The re-centre control |
-| | A wall poem from Wikimedia Commons: named after its poet, approximate, linked to the photo | The card of a work without a title, an approximate position and the Commons credit |
-| `hover.spec.js` | Resting the mouse on a monument shows its name; moving off hides it | The label appears after a short rest and hides on leaving |
-| | With a card open, other markers still get a label, the open one does not | Exploring continues while a card is open |
-| | A Brussels label shows the French and Dutch name, equal | Bilingual labels: both names, the same size and weight |
-| | An artwork label shows its artist and year | The label's second line per kind |
-| | A mural's label names its kind of art | The group of public art on the label |
-| | A Flemish label names the municipality | The place from the source, not a fixed city |
-| | On a touch screen, a tap opens the card and no label appears | Hover is for mice only |
-| `filter.spec.js` | Shows every kind by default, without a filter in the requests | Both kinds on at first |
-| | Hiding public art asks for monuments only, and closes an open artwork card | The filter reaches the API; no card of a hidden kind stays open |
-| | Everything can be turned off: no requests, an empty map and a hint | Deselecting all is allowed and costs no lookups |
-| | The count circles follow the filter | Counts and markers show the same kinds |
-| | The kinds of public art open under Public art and filter on their own | The six groups, `art=`, and Public art half on, all on and all off |
-| | An open card closes when its kind of art is hidden | No card of a hidden group stays open |
-| `panels.spec.js` | The menu lists the six pages in order | About, The map, Data, Sefkhet-Abwy, Legal, Contact, each with its address (#99) |
-| | A link from About opens another page in place, without reloading the map | Links between pages behave like the menu, and Close still leads to the map (#99) |
-| | After moving between pages from the menu, Back returns to the map | Page-to-page moves replace the history entry, so neither Back nor Close reopens the previous page |
-| | Every page opens directly at its address (6 tests) | Every panel has a working address |
-| | The menu opens a panel and Back closes it | Menu navigation and browser history |
-| | Close on a directly opened panel returns to the map | Closing works without history |
-| | Legal credits every data source with its licence | Each source's publisher and licence, the no-copying statement and the contact address are in Legal |
-| | Data says where the data comes from and that nothing is copied | The explainer for site owners, per country: open datasets only, facts only, a contact address (#19, #99) |
-| | Contact gives an address for rights and corrections | Rights holders and corrections have their own entry |
-| `platform.spec.js` | Pages carry a CSP that the app runs under without violations | The policy is present and does not block the app |
-| | The map loads from the app and the tile server only | No other party receives requests |
-| | The licences of the software used are published | The BSD and MIT notices are met |
-| | Once installed, the app and its map open without a connection | The offline promise of the PWA |
-| | `/api/health` answers UP | The server functions run |
-| | `/api/health?check=database` reports the database, never cached | The uptime monitor's check: UP or DOWN with a matching 200 or 503, uncached, without error details |
-| | `/api/health?check=database` answers UP on a deployment, also to HEAD | Acceptance reaches its database, and a monitor's HEAD request is not refused (skipped on a local build) |
-| | `/api/geo` without location headers | No position is invented. *Skipped on Vercel* (§6) |
-| | `/api/monument-counts` refuses a missing or oversized box | Input checks run before any database lookup |
-| | `/api/places` refuses an incomplete or oversized box | Input checks run before any database lookup |
-| | `/api/places` and `/api/monument-counts` refuse an unknown kind or kind of art | The filter is checked before any lookup |
-| | `/api/geo` uses the Vercel headers when reached directly | Header parsing. *Skipped on Vercel* (§6) |
-| | `/api/geo` prefers the Cloudflare headers behind the proxy | Behind Cloudflare, the visitor's own position wins |
-| | Serves the manifest and registers the service worker | The app is installable |
-| `install.spec.js` | Without an install prompt, Install the app leads to the how-to on The map | Safari and Firefox users get the steps (app #126) |
-| | With The map already open, Install the app still scrolls to the how-to | A link to a section works on the page that is already open |
-| | Where the browser can install, Install the app shows its prompt | Chrome, Edge and Android install in one step |
-| | Once installed, the menu has no install entry | No install offer inside the installed app |
-| | The installed app's shortcuts open existing pages | The manifest's shortcuts follow the menu pages |
-| `update.spec.js` | With Chrome's "Update on reload", the page does not reload by itself | The reload loop of 1 Dec 2026 cannot come back (app #119) |
-| | Later hides the bar, and the page stays as it is | A new version never interrupts the visitor |
-| | A new version shows a bar, waits, and reloads when the visitor asks | Updates are offered, not forced, and *Reload* switches to the new version |
-| | A reload returns to the same view instead of the position | The view is kept in the tab across a reload |
-| | A new visit in another tab opens on the position, not on a kept view | The kept view stays in its own tab |
-| `performance.spec.js` | The map opens, shows tiles and asks for data within the time limits | The app's own speed with the network stubbed: largest contentful paint under 5 s, map ready and first tiles under 8 s, first data request under 9 s (app #111). Generous for CI runners without a graphics card; the numbers are printed in the log |
-| | After a drag, the map asks for the new view within the time limit | The request for a new view goes out within 2 s of letting go |
+| Opens on the device position | `location` | A granted position centres the map |
+| Uses the IP position when /api/geo has one | `location` | The fallback order: device, then IP |
+| Falls back to Rotterdam when there is no position at all | `location` | The app still opens with no position |
+| A visitor in the US gets the whole Benelux and a notice, without a way elsewhere | `coverage` | A position outside the bounds opens the covered area, not an empty map |
+| A map of Cologne says what is covered, and the button goes there | `coverage` | A view of the margin without data is explained, with the way back |
+| Zooming out stops at the whole Benelux, and the button says so | `coverage` | The lowest zoom shows the Benelux, and Zoom out reports its end (`aria-disabled`) |
+| Panning stops 10 km past the borders | `coverage` | The map stays within its bounds |
+| The notice can be closed and stays closed in this session | `coverage` | The notice does not keep coming back |
+| No notice in the covered area, for a visitor from elsewhere | `coverage` | It goes by the map area, not the visitor's country |
+| No notice just across the border | `coverage` | A view that still shows covered area is left alone |
+| On a phone: zooming out stops at the whole Benelux too | `coverage` | The lowest zoom follows the screen size |
+| On a phone: the notice fits and leaves the filter free | `coverage` | The layout on a narrow screen |
+
+**The map**
+
+| Test | File | Proves |
+|---|---|---|
+| Asks for nearby monuments at the map centre, latitude and longitude in order | `map` | The request carries the right coordinates, not swapped |
+| Asks for the places in the visible area, not a fixed circle | `map` | The request carries the visible box |
+| Where the visible area holds too many places, shows counts at street level | `map` | A dense area shows counts instead of a cut-off set |
+| Below street level, asks for counts in the visible area instead of monuments | `map` | The zoomed-out mode |
+| Tapping a count zooms in on it | `map` | Counts lead to the individual objects |
+| Says to zoom in when no counts are in view | `map` | The hint appears only when nothing is shown |
+| The mouse wheel zooms one whole level per step | `map` | Tiles stay sharp, with no correction after the zoom |
+| Quick wheel steps ask for the final zoom level, not for each step | `map` | No wasted database queries while zooming |
+| Zoom in and zoom out move the map | `map` | The controls work and each change reloads the places |
+| "Centre on my location" returns to the device position after panning | `map` | The re-centre control |
+| The map credits OpenStreetMap, linked to its copyright page | `map` | The attribution OpenStreetMap asks for |
+| The map credit links to OpenStreetMap's page for reporting a map issue | `map` | The link OpenStreetMap's tile policy recommends |
+| Recovers by reloading once when the map chunk is gone after a deploy | `map` | An old copy of the app recovers instead of showing an error |
+
+**Cards: the right facts, languages, links and credits**
+
+| Test | File | Proves |
+|---|---|---|
+| Clicking a monument opens its card with a link to the register | `map` | Hit testing, the card and its link; Escape closes it |
+| Clicking a public artwork opens its card with artist, year and a Wikidata link | `map` | The artwork card |
+| Clicking a Brussels monument shows French and Dutch side by side and equal, with the decree | `map` | Bilingual Brussels, French first; protection and decree link |
+| A monument with a Wikipedia article links to it, in Dutch | `map` | The Wikipedia link and its language order; none where no article is known |
+| Clicking a Flemish monument opens its card with a link to the Flemish inventory | `map` | The Flemish card |
+| A Walloon monument shows its description, municipality and official record, Wikipedia in French | `map` | The Walloon card, French article first |
+| A Luxembourg monument shows Luxembourgish and French side by side, its protection and Wikidata | `map` | Luxembourgish first, the official term, the credit |
+| A Dutch municipal monument shows its protection, address, Wikidata and Wikipedia | `map` | Municipal monuments (app #55) are shown and credited |
+| A wall poem from Wikimedia Commons: named after its poet, approximate, linked to the photo | `map` | A work without a title, an approximate position, the Commons credit |
+
+**Filter and labels**
+
+| Test | File | Proves |
+|---|---|---|
+| Shows every kind by default, without a filter in the requests | `filter` | Everything on at first |
+| Hiding public art asks for monuments only, and closes an open artwork card | `filter` | The filter reaches the API; no card of a hidden kind stays open |
+| Everything can be turned off: no requests, an empty map and a hint; on again drops the filter | `filter` | Deselecting all is allowed and costs no lookups |
+| The count circles follow the filter | `filter` | Counts and markers show the same kinds |
+| The kinds of public art open under Public art and filter on their own | `filter` | The six groups, `art=`, and Public art half on, all on and all off |
+| An open card closes when its kind of art is hidden | `filter` | No card of a hidden group stays open |
+| Resting the mouse on a monument shows its name; moving off hides it | `hover` | The label after a short rest |
+| With a card open, other markers still get a label, the open one does not | `hover` | Exploring continues while a card is open |
+| A Brussels label shows the French and Dutch name, equal | `hover` | Both names, the same size and weight |
+| An artwork label shows its artist and year | `hover` | The label's second line per kind |
+| A mural's label names its kind of art | `hover` | The group of public art on the label |
+| A Flemish label names the municipality | `hover` | The place from the source, not a fixed city |
+| On a touch screen: a tap opens the card and no hover label appears | `hover` | Hover is for mice only |
+
+**Pages and navigation**
+
+| Test | File | Proves |
+|---|---|---|
+| The menu lists the six pages in order | `panels` | Each page with its address, then *Install the app* |
+| A link from About opens another page in place, without reloading the map | `panels` | Links between pages behave like the menu |
+| After several page links, Close returns to the map | `panels` | About → Data → Legal, then Close: the map, not a previous page, and no reload |
+| An address with a #section opens the page at that section | `panels` | `/map-guide#install` opens The map at *Use it as an app* |
+| After moving between pages from the menu, Back returns to the map | `panels` | Page-to-page moves replace the history entry |
+| Every page opens directly at its address (6 tests) | `panels` | `/about`, `/map-guide`, `/data`, `/sefkhet-abwy`, `/legal`, `/contact` |
+| The menu opens a panel and Back closes it | `panels` | Menu navigation and browser history |
+| Close on a directly opened panel returns to the map | `panels` | Closing works without history |
+| Legal credits every data source with its licence | `panels` | Each publisher and licence, the no-copying statement, the contact address |
+| Data says where the data comes from and that nothing is copied | `panels` | Per country: open datasets only, facts only, municipal monuments |
+| Contact gives an address for rights and corrections | `panels` | Rights holders and corrections have their own entry |
+
+**Install and updates**
+
+| Test | File | Proves |
+|---|---|---|
+| Without an install prompt, Install the app leads to the how-to on The map | `install` | Safari and Firefox users get the steps (app #126) |
+| With The map already open, Install the app still scrolls to the how-to | `install` | A section link works on the page that is already open |
+| Where the browser can install, Install the app shows its prompt | `install` | Chrome, Edge and Android install in one step |
+| Once installed, the menu has no install entry | `install` | No install offer inside the installed app |
+| The installed app's shortcuts open existing pages | `install` | The manifest's shortcuts follow the menu pages |
+| Serves the manifest and registers the service worker | `platform` | The app is installable |
+| Once installed, the app and its map open without a connection | `platform` | The offline promise |
+| With Chrome's "Update on reload", the page does not reload by itself | `update` | The reload loop of 1 Dec 2026 cannot come back (app #119) |
+| Later hides the bar, and the page stays as it is | `update` | A new version never interrupts the visitor |
+| A new version shows a bar, waits, and reloads when the visitor asks | `update` | Updates are offered, not forced; *Reload* switches to the new version |
+| A reload returns to the same view instead of the position | `update` | The view is kept in the tab across a reload |
+| A new visit in another tab opens on the position, not on a kept view | `update` | The kept view stays in its own tab |
+
+**Platform, privacy and server functions**
+
+| Test | File | Proves |
+|---|---|---|
+| Pages carry a Content-Security-Policy that the app runs under without violations | `platform` | The policy is present and does not block the app |
+| The map loads from the app and the tile server only | `platform` | No other party receives requests |
+| The licences of the software used are published | `platform` | The BSD and MIT notices are met |
+| /api/health answers UP | `platform` | The server functions run |
+| /api/health?check=database reports the database, never cached | `platform` | UP or DOWN with a matching 200 or 503, uncached, no error details |
+| /api/health?check=database answers HEAD as it answers GET | `platform` | An uptime monitor's HEAD is not refused |
+| /api/health?check=database answers UP on a deployment | `platform` | Acceptance reaches its database. *Skipped on a local build* (§6) |
+| /api/geo answers without an IP position when location headers are missing | `platform` | No position is invented. *Skipped on Vercel* (§6) |
+| /api/geo uses the Vercel headers when reached directly | `platform` | Header parsing. *Skipped on Vercel* (§6) |
+| /api/geo prefers the Cloudflare headers behind the proxy | `platform` | Behind Cloudflare, the visitor's own position wins |
+| /api/monument-counts refuses a missing or oversized box without a lookup | `platform` | Input checks run before any database lookup |
+| /api/places refuses an incomplete or oversized box without a lookup | `platform` | Input checks run before any database lookup |
+| /api/places and /api/monument-counts refuse an unknown kind or kind of art without a lookup | `platform` | The filter is checked before any lookup |
+
+**Speed**
+
+| Test | File | Proves |
+|---|---|---|
+| The map opens, shows tiles and asks for data within the time limits | `performance` | Largest contentful paint under 5 s; map ready and first tiles under 8 s; first data request under 9 s (app #111) |
+| After a drag, the map asks for the new view within the time limit | `performance` | The request goes out within 2 s of letting go |
 
 ## 6. Entry, exit and known deviations
 
-- **Before merging** to the app's `main`: app CI green (end-to-end and audit).
-- **Before release**, for larger changes: the app's `main` merged into
-  `acceptance`, the acceptance run green, and a manual check of the acceptance
-  address in a browser.
+- **Before merging** to the app's `main`: app CI green (lint, end-to-end with the
+  size budget, audit), and the review done.
+- **Before merging** here: the `acceptance` check green.
+- **Before release**, for larger changes: the change on the `acceptance` branch,
+  the acceptance run green, and a manual check of the acceptance address.
 - **Known skips:** the two `/api/geo` tests that set `x-vercel-ip-*` headers skip
-  on a Vercel deployment. There, Vercel sets those headers itself from the
-  caller's real IP address, and a test cannot replace them. They run locally
-  and in app CI.
-- **Retries:** one retry in CI. A test that needs it is fixed, not tolerated.
-  For example, the chunk-recovery test was rewritten when a newer browser
-  exposed a timing assumption, and the CSP test now zooms in one step at a
-  time, since a click during a zoom animation can be lost on a slow machine.
-- **No fixed waits.** A test waits for a condition it can see, usually the next
-  stubbed request. Where something must *not* happen, `holds()` keeps checking
-  for a set time. Where a pause is part of the test itself (a user's rhythm,
-  time for the map to draw), `pause()` is used and the reason is stated. These
-  two helpers are the only places with a timed wait; `npm run lint` reports any
+  on a Vercel deployment, where Vercel sets those headers itself from the
+  caller's real address. The database-UP test skips on a local build, which in
+  CI has no database. Each run therefore shows one or two skipped tests.
+- **Retries:** one retry in CI. A test that needs it is a flaky test and is
+  fixed, not tolerated (§7).
+
+## 7. Flaky tests
+
+A flaky test passes on its retry, so the run stays green and the problem hides.
+Check the log for `flaky` from time to time, not only red runs.
+
+| Test | What went wrong | Fix |
+|---|---|---|
+| Panning stops 10 km past the borders (tests #26) | A drag stopped a zoom still under way; clicks during a zoom animation were lost | One zoom level at a time, each confirmed by the next request |
+| Quick wheel steps ask for the final level (tests #26) | `page.mouse.wheel` took up to 1.5 s per step on a busy runner, longer than the app's 120 ms wait | The test drives the page's clock (`page.clock`) |
+| Later hides the bar; Reload switches (app #128) | The app announced the same waiting version twice; the simulation raced between two script addresses | The app announces each version once, and Reload waits for the switch |
+| After a drag, the map asks for the new view (app #118) | A late request from the first load, started during the drag, counted as the new one; the time was measured too late. It failed 9 of 10 runs on its own, and showed impossible times (20 ms) | The release is timed in the page at `pointerup`, and the test waits for a request that started after it |
+| Zooming out stops at the whole Benelux (app #118) | The helper waited 2 s for a request after each click and stopped early on a busy runner (7 of 26 runs) | It clicks until Zoom out reports its end (`aria-disabled`) |
+
+**The rule that follows:** no fixed pauses for timing. Wait for a signal the app
+gives (a request, a state, an attribute), or drive the page's clock.
+
+- `waitForSettled(page, n)` waits until the map has stopped and drawn `n`
+  markers. The app sets `data-settled-markers` on the map once it has stopped,
+  has no markers on the way and has drawn everything, and removes it from a move
+  or a filter change until the new markers are drawn. Use it before a tap that must hit, or
+  must miss, a marker.
+- `holds(page, ms, check)` watches that something stays true for a while: for
+  what must *not* happen.
+- `pause(page, ms)` is left for one place where the pause is part of the test
+  itself: two separate wheel gestures (`map.spec.js`). The reason is stated
+  there.
+- Only `holds()` and `pause()` contain a timed wait; `npm run lint` reports any
   other.
 
-## 7. Process
+## 8. Process
 
 - **App and tests change together.** When this repository has a branch with the
   same name as an app branch, the app's CI uses it, so a change to the app and
@@ -192,17 +280,21 @@ servers:
   what it proves.
 - **Stubs follow the real API.** When a server function's answer changes, the
   stub in `tests/fixtures.js` changes in the same pair of pull requests.
+- **The commercial copy** (Tjolo2) keeps the same file names, test names and
+  helpers in its `e2e/` folder, so tests can be copied across unchanged.
 
-## 8. Known gaps and next steps
+## 9. Known gaps and next steps
 
 | Gap | Risk | Next step |
 |---|---|---|
 | No unit tests | Small pure functions (input checks, zoom levels, count labels) are only tested through the browser | Vitest in the app repository for those functions |
 | Database functions untested | A wrong SQL change is caught only by hand | Run the SQL functions against the acceptance database in CI |
-| Import script untested | A change in the source register's format could import bad data | Tests for the field mapping with recorded source responses |
+| Imports untested | A change in a source's format could import bad data | Field-mapping tests with recorded source responses; the raw downloads per import (app #123) make those possible |
+| Restore not exercised | The weekly check reads every backup file back, but no restore is written anywhere | A yearly restore into acceptance by hand, as on 1 Dec 2026 (40 s) |
 | Chromium only | Safari and Firefox users could see problems first | Add WebKit and Firefox once headless WebGL is reliable enough |
-| No real mobile devices | Touch and small screens are only covered by desktop Chromium | A mobile viewport project, then a device cloud for releases |
-| No accessibility audit | Contrast or labelling problems go unnoticed | `@axe-core/playwright` on the map and every panel |
-| Position symbol outside the bounds | That no symbol is drawn for a visitor outside the Benelux is not checked: the symbol is drawn on the map's canvas | A test hook that reports what the map draws, or a screenshot comparison |
+| No real mobile devices | Touch and small screens are only covered by desktop Chromium | Manual checks on phones (app #62), later a device cloud |
+| No accessibility audit | Contrast or labelling problems go unnoticed | `@axe-core/playwright` on the map and every panel (app #121) |
+| Position symbol outside the bounds | Not checked that no symbol is drawn for a visitor outside the Benelux: it is drawn on the map's canvas | Extend the map's test attribute, or a screenshot comparison |
 | No visual checks | Layout regressions go unnoticed | Screenshot comparison for the map and panels |
-| Speed of the servers | The timing tests stub the network, so a slow API or database is not measured | API timing against acceptance, weekly (app #111, layer 3) |
+| Speed of the servers | The timing tests stub the network, so a slow API or database is not measured | API timing and Lighthouse against acceptance, weekly (app #124) |
+| Install on a device that has the app | In a browser tab the install entry still shows | App #132 |
