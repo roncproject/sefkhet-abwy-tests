@@ -12,8 +12,7 @@ name: Security scans
 on:
   push:
     branches: [main]
-  pull_request:
-    branches: [main]
+  pull_request:   # into any branch
 
 permissions:
   contents: read
