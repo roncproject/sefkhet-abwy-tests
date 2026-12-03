@@ -236,7 +236,9 @@ test('a Dutch municipal monument shows its protection, address, Wikidata and Wik
   await expect(card).toContainText('Gemeentelijk monument · protected since 1991');
   await expect(card.getByRole('link', { name: `Wikidata ${MUNICIPAL.reference}` })).toHaveAttribute('href', MUNICIPAL.url);
   // Dutch first, as elsewhere in the Netherlands.
-  await expect(card.getByRole('link', { name: /^Wikipedia/ })).toHaveText(['Wikipedia NL ↗']);
+  const wikipedia = card.getByRole('link', { name: /^Wikipedia/ });
+  await expect(wikipedia).toHaveText(['Wikipedia NL ↗']);
+  await expect(wikipedia).toHaveAttribute('href', 'https://nl.wikipedia.org/wiki/Stadion_Feijenoord');
   await expect(card).toContainText('Source: Wikidata (CC0)');
 });
 
