@@ -77,6 +77,10 @@ limit is reached.
 **Code checks:** `npm run lint` runs ESLint with Playwright's and SonarQube's rules
 (`eslint.config.js`). On every pull request, a lint error fails the check.
 
+**Security scans** (`security.yml`): gitleaks checks that no key, token or bypass value
+is in the code or its history (this repository is public), and actionlint and zizmor
+check the workflows. They run on every pull request, on the runner only.
+
 **AI review:** CodeRabbit reviews pull requests here (`.coderabbit.yaml`). Comment
 `@coderabbitai review` on a pull request to start a review.
 

@@ -55,6 +55,7 @@ acceptance database (§2).
 | Backup check | `npm run backup`, `npm run restore -- --verify` | App repository, `backup-check.yml` | Every Monday, and on demand | Backs up the acceptance database on the runner, reads every file back and compares the counts. Read-only |
 | Dependency audit | `npm audit` | App repository, `audit.yml` | Every push and pull request, and every Monday | Runtime packages fail at any severity; build tools at high and critical |
 | Static checks | ESLint (Playwright and SonarJS rules), knip | Both repositories | Every pull request | A lint error fails the check |
+| Security scans | gitleaks, actionlint, zizmor | Both repositories, `security.yml` | Every pull request and push to `main` | No secrets in the code or its history; the workflows valid and safe (app #79) |
 | Unit | — | — | — | None yet (§9) |
 
 The expectation is that **all** checks are green before a change is merged.
