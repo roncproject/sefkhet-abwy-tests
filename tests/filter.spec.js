@@ -4,7 +4,7 @@
  * API for its kinds only; the count circles follow the filter too; with
  * everything off, the map is empty and nothing is asked for.
  */
-import { test, expect, waitForMap, holds, pause, DEVICE, PLACES, ARTWORK, MURAL, POEM } from './fixtures.js';
+import { test, expect, waitForMap, waitForSettled, holds, DEVICE, PLACES, ARTWORK, MURAL, POEM } from './fixtures.js';
 
 test.use({ permissions: ['geolocation'], geolocation: DEVICE });
 
@@ -46,7 +46,7 @@ test('hiding public art asks for monuments only, and closes an open artwork card
   await expect(card).toBeHidden();
 
   // The artwork's marker is gone: a tap on its place opens nothing.
-  await pause(page, 500);  // time for the map to draw without the artwork
+  await waitForSettled(page, 1);  // drawn with the monument only
   await page.mouse.click(x, y);
   await holds(page, 500, () => expect(card).toBeHidden());
 });
@@ -71,7 +71,7 @@ test('everything can be turned off: no requests, an empty map and a hint; on aga
 
   // The artwork's marker is gone: a tap on its place opens nothing.
   await page.getByRole('button', { name: 'Zoom in' }).click();
-  await pause(page, 1_000);  // the zoom animation; with everything off, no request shows its end
+  await waitForSettled(page, 0);  // the zoom has ended, with nothing drawn
   const { x, y } = await mapCentre(page);
   await page.mouse.click(x, y);
   await holds(page, 500, () => expect(page.getByRole('region', { name: `Artwork: ${ARTWORK.name}` })).toBeHidden());

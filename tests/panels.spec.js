@@ -45,6 +45,28 @@ test('a link from About opens another page in place, without reloading the map',
   await expect(panelHeading(page, 'About')).toBeHidden();
 });
 
+test('after several page links, Close returns to the map', async ({ page }) => {
+  await page.goto('/about');
+  await page.evaluate(() => { window.notReloaded = true; });
+  await page.locator('.panel-body').getByRole('link', { name: 'Data' }).click();
+  await expect(panelHeading(page, 'Data')).toBeVisible();
+  await page.locator('.panel-body').getByRole('link', { name: 'Legal' }).first().click();
+  await expect(page).toHaveURL('/legal');
+  await expect(panelHeading(page, 'Legal')).toBeVisible();
+
+  await page.getByRole('button', { name: 'Close' }).click();
+  await expect(page).toHaveURL('/');
+  await expect(page.locator('.panel')).toHaveCount(0);
+  expect(await page.evaluate(() => window.notReloaded)).toBe(true);
+});
+
+test('an address with a #section opens the page at that section', async ({ page }) => {
+  await page.goto('/map-guide#install');
+  await expect(panelHeading(page, 'The map')).toBeVisible();
+  await expect(page).toHaveURL('/map-guide#install');
+  await expect(page.locator('.panel #install')).toBeInViewport();
+});
+
 test('after moving between pages from the menu, Back returns to the map', async ({ page }) => {
   await page.goto('/');
   await page.getByRole('button', { name: 'Open menu' }).click();

@@ -84,13 +84,20 @@ test('/api/health?check=database reports the database, never cached', async ({ r
   expect(res.status()).toBe(HTTP_STATUS[body.database]);
 });
 
-test('/api/health?check=database answers UP on a deployment, also to HEAD', async ({ request }) => {
+// Uptime monitors often send HEAD. Vercel answers 405 unless the function
+// exports it, and so does the local build since app #118, so this runs everywhere.
+test('/api/health?check=database answers HEAD as it answers GET', async ({ request }) => {
+  const get = await request.get('/api/health?check=database');
+  const head = await request.head('/api/health?check=database');
+  expect(head.status()).toBe(get.status());
+  expect(head.headers()['cache-control']).toBe('no-store');
+});
+
+test('/api/health?check=database answers UP on a deployment', async ({ request }) => {
   test.skip(!(await onVercel(request)), 'A local build in CI has no database');
   const res = await request.get('/api/health?check=database');
   expect(res.status()).toBe(200);
   expect(await res.json()).toMatchObject({ status: 'UP', database: 'UP' });
-  // Uptime monitors often send HEAD; Vercel answers 405 unless the function exports it.
-  expect((await request.head('/api/health?check=database')).status()).toBe(200);
 });
 
 test('/api/geo answers without an IP position when location headers are missing', async ({ request }) => {

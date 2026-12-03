@@ -291,6 +291,16 @@ export async function pause(page, ms) {
   await page.waitForTimeout(ms); // eslint-disable-line playwright/no-wait-for-timeout -- the pause is part of the test
 }
 
+/**
+ * Waits until the map has stopped and drawn everything, showing `markers`
+ * markers. The app sets data-settled-markers on the map once it is idle and
+ * removes it while the map moves or redraws (app #118). A tap finds only what
+ * is drawn, so this replaces a fixed pause before a tap.
+ */
+export async function waitForSettled(page, markers) {
+  await expect(page.locator(`[data-settled-markers="${markers}"]`)).toHaveCount(1, { timeout: 15_000 });
+}
+
 /** The map has finished loading when its controls appear. */
 export async function waitForMap(page) {
   await expect(page.getByRole('button', { name: 'Zoom in' })).toBeVisible({ timeout: 60_000 });

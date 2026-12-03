@@ -65,7 +65,7 @@ test('with a card open, other markers still get a label, the open one does not',
   await expect(card).toBeVisible();
 });
 
-test('a Brussels label shows the French and Dutch name, equal; an artwork its artist and year', async ({ page, stubNetwork }) => {
+test('a Brussels label shows the French and Dutch name, equal', async ({ page, stubNetwork }) => {
   const { x, y } = await openMap(page, stubNetwork, [BRUSSELS]);
   const label = page.locator('.map-label');
   await expect(async () => {

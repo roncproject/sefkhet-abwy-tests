@@ -19,18 +19,19 @@ is refused.
 | File | Tests |
 |---|---|
 | `tests/location.spec.js` | Opens on the device position · uses the IP position when location is refused · falls back to Rotterdam when there is none |
-| `tests/coverage.spec.js` | A map in the US says what is covered and the button goes there · the notice can be closed and stays closed in the session · no notice in the covered area or just across the border · on a phone the notice fits and leaves the filter free |
-| `tests/map.spec.js` | Asks for monuments at the map centre, latitude and longitude in order · asks for the places in the visible area, not a fixed circle · where the visible area holds too many places, shows counts at street level · reloads once when a script chunk is gone after a deploy · a click opens the monument card with a link to the register · a click on a public artwork opens its card with artist, year and a Wikidata link · a click on a Brussels monument shows French and Dutch side by side and equal, with the decree · a click on a Flemish monument links to the Flemish inventory · a Walloon monument shows its municipality and official record, Wikipedia in French · a Luxembourg monument shows Luxembourgish and French side by side, its protection and Wikidata · a Dutch municipal monument shows its protection, address and Wikidata · the map credits OpenStreetMap, linked to its copyright page · a monument with a Wikipedia article links to it · a wall poem from Wikimedia Commons is named after its poet, marked approximate and linked to the photo · below street level, asks for counts instead of monuments · tapping a count zooms in · says to zoom in when no counts are in view · the mouse wheel zooms one whole level per step · quick wheel steps ask only for the final zoom level · zoom buttons move the map · "Centre on my location" returns after panning |
-| `tests/hover.spec.js` | With a mouse, resting on a monument shows its name and moving off hides it · with a card open, other markers still get a label · a Brussels label shows the French and Dutch name, equal · an artwork label shows its artist and year · a mural's label names its kind of art · a Flemish label names the municipality · on a touch screen a tap opens the card and no label appears |
-| `tests/filter.spec.js` | Every kind shown by default · hiding public art asks for monuments only and closes an artwork card · everything can be turned off, leaving an empty map and no requests · the count circles follow the filter · the kinds of public art open under Public art and filter on their own · an open card closes when its kind of art is hidden |
-| `tests/panels.spec.js` | `/about`, `/legal` and `/contact` open directly · the menu opens a panel and Back closes it · Close on a directly opened panel returns to the map · Legal credits every data source with its licence |
-| `tests/platform.spec.js` | Pages carry a Content-Security-Policy and the app runs under it without violations · the map loads from the app and the tile server only · the licences of the software used are published · once installed, the app and its map open without a connection · `/api/health` answers · `/api/geo` without location headers, with Vercel's, and preferring Cloudflare's · `/api/monument-counts` refuses missing and oversized boxes · `/api/places` refuses an incomplete or oversized box · both refuse an unknown kind or kind of art · the PWA manifest and service worker |
-| `tests/performance.spec.js` | The map opens, shows tiles and asks for data within generous time limits · after a drag it asks for the new view within 2 s (numbers in the log) |
-| `tests/install.spec.js` | *Install the app* in the menu: the how-to without a prompt · the browser's prompt where there is one · gone once installed · the app's shortcuts open existing pages |
-| `tests/update.spec.js` | With Chrome's *Update on reload* the page does not loop · a new version shows a bar and waits · *Later* hides it · *Reload* switches to the new version · a reload keeps the view · another tab opens on the position |
+| `tests/coverage.spec.js` | A visitor outside the Benelux gets the covered area and a notice · a map of Cologne says what is covered and the button goes there · zooming out stops at the whole Benelux, and Zoom out says so · panning stops 10 km past the borders · the notice can be closed · no notice in the covered area or just across the border · on a phone: the lowest zoom and the notice's layout |
+| `tests/map.spec.js` | The requests: map centre, visible area, counts where too many · counts below street level, a tap on a count zooms in, a hint when none are in view · the wheel, quick wheel steps, the zoom buttons, "Centre on my location" · the card of every source: rijksmonument, municipal monument, artwork, Brussels, Flanders, Wallonia, Luxembourg, wall poem, Wikipedia links · the OpenStreetMap credit and its "Report a map issue" link · recovery after a deploy |
+| `tests/hover.spec.js` | A mouse resting on a marker shows a label, also with a card open · labels for Brussels (French and Dutch, equal), artworks, murals and Flanders · no labels on a touch screen |
+| `tests/filter.spec.js` | Everything shown by default · hiding a kind asks only for the rest and closes its card · everything off: no requests and a hint · counts follow the filter · the six groups of public art |
+| `tests/panels.spec.js` | The six pages in the menu, each at its own address · links between pages open in place · Close and Back return to the map, also after several links · an address with a `#section` · what Legal, Data and Contact must say |
+| `tests/install.spec.js` | *Install the app*: the how-to without a prompt, also on an open page · the browser's prompt where there is one · gone once installed · the app's shortcuts |
+| `tests/update.spec.js` | With Chrome's *Update on reload* the page does not loop · a new version shows a bar and waits · *Later* hides it · *Reload* switches · a reload keeps the view · another tab opens on the position |
+| `tests/platform.spec.js` | The Content-Security-Policy · requests only to the app and the tile server · the published software licences · `/api/health`, its database check and HEAD · `/api/geo` with and without location headers · the input checks of `/api/places` and `/api/monument-counts` · the manifest, the service worker and the offline start |
+| `tests/performance.spec.js` | The map opens, shows tiles and asks for data within generous time limits · after a drag it asks for the new view within 2 s |
 
-87 tests in all. The [test plan](docs/test-plan.md) describes the levels,
-environments, test data, entry and exit criteria, and known gaps.
+90 tests in all (`npx playwright test --list`). The [test plan](docs/test-plan.md)
+describes them one by one, grouped by risk, with the levels, environments,
+test data, flaky tests and known gaps.
 
 ## Running them
 
@@ -50,6 +51,28 @@ BASE_URL=http://localhost:4173 npm test
 In PowerShell: `$env:BASE_URL = "http://localhost:4173"; npm test`
 
 `BASE_URL` defaults to `http://localhost:4173`.
+
+**One file or one test:**
+
+```bash
+npx playwright test tests/panels.spec.js
+npx playwright test -g "Close returns to the map"
+npx playwright test --ui          # pick and watch tests in a window
+```
+
+**Timing numbers.** The timing tests print what they measured, also in the CI
+log of a green run:
+
+```
+Page load (ms): {"firstPaint":764,"mapReady":937,"firstTiles":759,"firstData":776}
+After a drag (ms): 288
+```
+
+`firstPaint` is the largest contentful paint, `mapReady` the moment the map's
+controls appear, `firstTiles` the arrival of the first tile, `firstData` the first
+request for places or counts. The limits (5, 8, 8, 9 s and 2 s) are generous
+for runners without a graphics card; the numbers show a trend long before a
+limit is reached.
 
 **Code checks:** `npm run lint` runs ESLint with Playwright's and SonarQube's rules
 (`eslint.config.js`). On every pull request, a lint error fails the check.
