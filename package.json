@@ -5,19 +5,23 @@
   "description": "End-to-end tests for the SEFKHET-ABWY map app",
   "type": "module",
   "engines": {
-    "node": ">=20.19"
+    "node": ">=22.19"
   },
   "scripts": {
     "test": "playwright test",
     "lint": "eslint .",
-    "report": "playwright show-report"
+    "report": "playwright show-report",
+    "perf:api": "node perf/api-timing.js",
+    "perf:lighthouse": "node perf/lighthouse.js"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
     "@playwright/test": "^1.63.0",
+    "chrome-launcher": "1.2.3",
     "eslint": "^10.15.0",
     "eslint-plugin-playwright": "^2.12.2",
     "eslint-plugin-sonarjs": "^4.2.2",
-    "globals": "^17.14.0"
+    "globals": "^17.14.0",
+    "lighthouse": "13.7.0"
   }
 }
