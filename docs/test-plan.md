@@ -55,7 +55,7 @@ acceptance database (§2).
 | Backup check | `npm run backup`, `npm run restore -- --verify` | App repository, `backup-check.yml` | Every Monday, and on demand | Backs up the acceptance database on the runner, reads every file back and compares the counts. Read-only |
 | Dependency audit | `npm audit` | App repository, `audit.yml` | Every push and pull request, and every Monday | Runtime packages fail at any severity; build tools at high and critical |
 | Static checks | ESLint (Playwright and SonarJS rules), knip | Both repositories | Every pull request | A lint error fails the check |
-| Security scans | gitleaks, actionlint, zizmor | Both repositories, `security.yml` | Every pull request and push to `main` | No secrets in the code or its history; the workflows valid and safe (app #79) |
+| Security scans | gitleaks, actionlint, zizmor | App repository: `security.yml` for itself, `security-tests.yml` for this repository | App: every pull request and push to `main`. This repository: every day, after the fact | No secrets in the code or its history; the workflows valid and safe (app #79). The results stay private (app #137). Run gitleaks locally before a commit here |
 | Unit | — | — | — | None yet (§9) |
 
 The expectation is that **all** checks are green before a change is merged.
@@ -66,13 +66,19 @@ The expectation is that **all** checks are green before a change is merged.
 |---|---|---|---|
 | **Local** | `http://localhost:4173` (`npm run build`, then `npx vite preview --port 4173` in the app) | Stubs in the browser; the server functions run locally (see below) | Development |
 | **App CI** | `localhost` on a GitHub runner | Stubs; no database | Every pull request in the app repository |
-| **Acceptance** | A protected Vercel preview of the app's `acceptance` branch | Stubs in the browser; its own database for the server functions and manual checks | Before a change goes live. This repository runs the suite against it every Monday and on demand |
+| **Acceptance** | A protected Vercel preview of the app's `acceptance` branch | Stubs in the browser; its own database for the server functions and manual checks | Before a change goes live. The app repository runs the suite against it every Monday and on demand (`acceptance.yml` there), so the results stay private (app #137) |
 | **Production** | `www.sefkhet-abwy.dev` | Live | **Never tested.** `playwright.config.js` refuses the live address |
 
-- **Pull requests here** must pass the `acceptance` check before they can be
-  merged. On a pull request that check only loads the tests (`--list`): it does
-  not run them against acceptance. The tests of a pull request run in full in
-  the app's CI, when the app has a branch with the same name, or by hand.
+- **Results are private, the tests public** (app #137). This repository's own
+  workflow runs only on pull requests, and only checks that the test code passes
+  lint and that the tests load (`--list`); its log shows nothing about the app.
+  Every run against the app (app CI, acceptance) and the security scans of this
+  repository run from the private app repository, where only the owner can read
+  the results.
+- **Pull requests here** must pass that check, called `acceptance` for the
+  ruleset, before they can be merged. The tests of a pull request run in full in
+  the app's CI, when the app has a branch with the same name, or by hand from the
+  app's *Acceptance tests* workflow with this branch.
 - **The app's CI** uses this repository's branch with the same name as the app
   branch, if there is one, otherwise `main` (§8).
 - **Locally**, the server functions read the app folder's `.env.local`. The
@@ -82,10 +88,10 @@ The expectation is that **all** checks are green before a change is merged.
   the app's Vercel configuration, so the CSP is tested everywhere. It also
   answers HEAD as Vercel does: only where a function exports it.
 
-The acceptance address and its protection bypass value are repository secrets.
-The bypass value is only sent to the app's own address, never to third
-parties. With it set, no traces are recorded, and the workflow uploads no
-reports, because artifacts of a public repository can be downloaded by anyone.
+The acceptance address and its protection bypass value are secrets of the
+private app repository; this repository holds no secrets. The bypass value is
+only sent to the app's own address, never to third parties. With it set, no
+traces are recorded, and no report is uploaded.
 
 ## 4. Test data
 
@@ -235,8 +241,8 @@ The tests, grouped by what could go wrong. Every test is listed once.
 
 - **Before merging** to the app's `main`: app CI green (lint, end-to-end with the
   size budget, audit), and the review done.
-- **Before merging** here: the `acceptance` check green (the tests load), and the
-  tests passing in the app's CI or locally.
+- **Before merging** here: the `acceptance` check green (lint, and the tests
+  load), and the tests passing in the app's CI or locally.
 - **Before release**, for larger changes: the change on the `acceptance` branch,
   the acceptance run green, and a manual check of the acceptance address.
 - **Known skips:** the two `/api/geo` tests that set `x-vercel-ip-*` headers skip
