@@ -101,13 +101,14 @@ test('an install prompt brings the entry back, also after it is dismissed', asyn
   await expect(menu.getByRole('link', { name: 'Install the app' })).toBeVisible();
 });
 
-test('the manifest names the app as its own related app', async ({ request }) => {
+test('the manifest names the app as its own related app', async ({ request, baseURL }) => {
   const manifest = await (await request.get('/manifest.webmanifest')).json();
   expect(manifest.related_applications).toHaveLength(1);
   const [app] = manifest.related_applications;
   expect(app).toMatchObject({ platform: 'webapp', url: '/manifest.webmanifest' });
-  // Desktop Chrome and Edge need the app's id as an absolute address: the build's own.
-  expect(app.id).toMatch(/^https?:\/\/[^/]+\/$/);
+  // Desktop Chrome and Edge need the app's id as an absolute address: that
+  // of the build being tested, or the check finds a different app.
+  expect(app.id).toBe(`${new URL(baseURL).origin}/`);
   expect(manifest.prefer_related_applications).toBe(false);
 });
 
