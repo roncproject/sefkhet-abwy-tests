@@ -194,6 +194,83 @@ test('a monument with a Wikipedia article links to it, in Dutch', async ({ page,
   await expect(card.getByRole('link', { name: `Rijksmonument ${WITTE_HUIS.number}` })).toBeVisible();
 });
 
+// The first Wikipedia link has a Preview: the article's first lines in a
+// dialog, fetched through the app's own /api/wiki-summary (app issue #144).
+const SUMMARY = {
+  lang: 'nl',
+  title: 'Witte Huis (Rotterdam)',
+  extract: 'Het Witte Huis is een kantoorgebouw in Rotterdam.',
+  url: 'https://nl.wikipedia.org/wiki/Witte_Huis_(Rotterdam)',
+  history: 'https://nl.wikipedia.org/wiki/Witte_Huis_(Rotterdam)?action=history',
+};
+
+/** Answers /api/wiki-summary with `answer` (or `status`); returns the requests' lang and title. */
+async function stubSummary(page, { answer = SUMMARY, status = 200 } = {}) {
+  const asked = [];
+  await page.context().route('**/api/wiki-summary?*', (route) => {
+    const url = new URL(route.request().url());
+    asked.push({ lang: url.searchParams.get('lang'), title: url.searchParams.get('title') });
+    return route.fulfill({ status, json: status === 200 ? answer : { error: 'Wikipedia did not answer' } });
+  });
+  return asked;
+}
+
+test('Preview shows the first lines of the Wikipedia article over the map, with its credit', async ({ page, stubNetwork }) => {
+  const asked = await stubSummary(page);
+  const card = await openCard(page, stubNetwork, WITTE_HUIS, `Monument: ${WITTE_HUIS.name}`);
+  const button = card.getByRole('button', { name: 'Preview the Wikipedia NL article' });
+  await button.click();
+
+  const dialog = page.getByRole('dialog', { name: SUMMARY.title });
+  await expect(dialog).toBeVisible();
+  await expect(dialog).toContainText(SUMMARY.extract);
+  expect(asked).toEqual([{ lang: 'nl', title: WITTE_HUIS.wikipedia.nl }]);
+  const read = dialog.getByRole('link', { name: 'Read on Wikipedia ↗' });
+  await expect(read).toHaveAttribute('href', SUMMARY.url);
+  await expect(read).toHaveAttribute('target', '_blank');
+  await expect(dialog).toContainText('From Wikipedia, by its authors, CC BY-SA 4.0');
+  await expect(dialog.getByRole('link', { name: 'its authors' })).toHaveAttribute('href', SUMMARY.history);
+  await expect(dialog.getByRole('link', { name: 'CC BY-SA 4.0' }))
+    .toHaveAttribute('href', 'https://creativecommons.org/licenses/by-sa/4.0/');
+
+  // Close returns to the card, with the focus back on Preview.
+  await dialog.getByRole('button', { name: 'Close preview' }).click();
+  await expect(dialog).toBeHidden();
+  await expect(card).toBeVisible();
+  await expect(button).toBeFocused();
+});
+
+test('Escape closes only the preview; the card stays', async ({ page, stubNetwork }) => {
+  await stubSummary(page);
+  const card = await openCard(page, stubNetwork, WITTE_HUIS, `Monument: ${WITTE_HUIS.name}`);
+  await card.getByRole('button', { name: 'Preview the Wikipedia NL article' }).click();
+  const dialog = page.getByRole('dialog', { name: SUMMARY.title });
+  await expect(dialog).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(dialog).toBeHidden();
+  await expect(card).toBeVisible();
+  // A second Escape closes the card, as before.
+  await page.keyboard.press('Escape');
+  await expect(card).toBeHidden();
+});
+
+test('a preview that cannot be loaded says so and still links to the article', async ({ page, stubNetwork }) => {
+  await stubSummary(page, { status: 502 });
+  const card = await openCard(page, stubNetwork, WITTE_HUIS, `Monument: ${WITTE_HUIS.name}`);
+  await card.getByRole('button', { name: 'Preview the Wikipedia NL article' }).click();
+  const dialog = page.getByRole('dialog');
+  await expect(dialog).toContainText('The preview could not be loaded.');
+  await expect(dialog.getByRole('link', { name: 'Read on Wikipedia ↗' }))
+    .toHaveAttribute('href', 'https://nl.wikipedia.org/wiki/Witte_Huis_(Rotterdam)');
+  await expect(dialog).not.toContainText('CC BY-SA');
+});
+
+test('only the first Wikipedia link has a Preview', async ({ page, stubNetwork }) => {
+  const card = await openCard(page, stubNetwork, BRUSSELS, `Monument: ${BRUSSELS.name}`);
+  await expect(card.getByRole('button', { name: /^Preview/ })).toHaveCount(1);
+  await expect(card.getByRole('button', { name: 'Preview the Wikipedia FR article' })).toBeVisible();
+});
+
 test('clicking a Flemish monument opens its card with a link to the Flemish inventory', async ({ page, stubNetwork }) => {
   const card = await openCard(page, stubNetwork, ANTWERP, `Monument: ${ANTWERP.name}`);
   await expect(card).toContainText('Monument · protected since 1978');

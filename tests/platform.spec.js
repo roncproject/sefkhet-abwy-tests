@@ -208,3 +208,14 @@ test.describe('installable app', () => {
     await context.setOffline(false);
   });
 });
+
+// The Wikipedia preview's server function (app issue #144) asks Wikipedia
+// only for a title in one of the app's languages.
+test('the Wikipedia preview refuses an unknown language and a title that is too long', async ({ request }) => {
+  const unknown = await request.get('/api/wiki-summary?lang=xx&title=Euromast');
+  expect(unknown.status()).toBe(400);
+  const long = await request.get(`/api/wiki-summary?lang=nl&title=${'a'.repeat(256)}`);
+  expect(long.status()).toBe(400);
+  const forbidden = await request.get(`/api/wiki-summary?lang=nl&title=${encodeURIComponent('a|b')}`);
+  expect(forbidden.status()).toBe(400);
+});
