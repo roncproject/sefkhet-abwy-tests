@@ -6,13 +6,16 @@
  *   BASE_URL=https://<acceptance> VERCEL_BYPASS=... node perf/lighthouse.js
  *
  * It uses Playwright's Chromium, on a phone profile (Lighthouse's default,
- * with its simulated slow network). Two things keep it clean:
- * - The map tiles are blocked. Lighthouse sends extra headers with every
- *   request, so blocking every other host keeps the bypass value on the
- *   app's own address, and OpenStreetMap's tile policy asks for no automated
- *   tile loads. The CSP allows no other hosts, so nothing else is lost.
- * - The report is never written to disk: it holds the settings, the bypass
- *   header included. Only the numbers are printed.
+ * with its simulated slow network). The bypass value never leaves the app's
+ * own address:
+ * - It is not given to Lighthouse, which would send it to every host. One
+ *   request to acceptance itself asks Vercel for its bypass cookie
+ *   (x-vercel-set-bypass-cookie), and the browser sends a cookie only to the
+ *   host that set it. Lighthouse keeps cookies between runs.
+ * - The map tiles are blocked, as OpenStreetMap's tile policy asks for no
+ *   automated tile loads, and the run fails if any request reached another
+ *   host.
+ * - No report is written: only the numbers are printed.
  *
  * It runs from the app's private repository, so the numbers stay private.
  * Never against live.
@@ -21,18 +24,35 @@ import { appendFileSync } from 'node:fs';
 import { chromium } from '@playwright/test';
 import { launch } from 'chrome-launcher';
 import lighthouse from 'lighthouse';
-
-const BASE_URL = process.env.BASE_URL;
-if (!BASE_URL) throw new Error('Set BASE_URL to the acceptance address.');
-if (/(^|\.)sefkhet-abwy\.dev$/i.test(new URL(BASE_URL).hostname)) {
-  throw new Error(`BASE_URL ${BASE_URL} is the live site. This script runs against acceptance only.`);
-}
-const extraHeaders = process.env.VERCEL_BYPASS ? { 'x-vercel-protection-bypass': process.env.VERCEL_BYPASS } : undefined;
+import { BASE_URL, BYPASS } from './_target.js';
 
 const PAGES = [
   { name: 'Map', path: '/' },
   { name: 'About', path: '/about' },
 ];
+const own = new URL(BASE_URL).origin;
+
+/** Puts Vercel's bypass cookie for acceptance in the browser's profile. */
+async function bypassCookie(port) {
+  const browser = await chromium.connectOverCDP(`http://127.0.0.1:${port}`);
+  try {
+    const context = browser.contexts()[0];
+    await context.request.get(new URL('/api/health', BASE_URL).href, {
+      headers: { 'x-vercel-protection-bypass': BYPASS, 'x-vercel-set-bypass-cookie': 'true' },
+      maxRedirects: 0,   // the header goes to this address only
+    });
+    if ((await context.cookies(own)).length === 0) throw new Error('Vercel set no bypass cookie; check VERCEL_BYPASS.');
+  } finally {
+    await browser.close();   // only disconnects: Lighthouse uses the same browser
+  }
+}
+
+/** Fails when a request reached another host (blocked ones have status -1). */
+function checkHosts(audits) {
+  const reached = (audits['network-requests']?.details?.items ?? [])
+    .filter((r) => /^https?:/.test(r.url) && new URL(r.url).origin !== own && r.statusCode !== -1);
+  if (reached.length > 0) throw new Error(`Requests reached another host: ${[...new Set(reached.map((r) => new URL(r.url).host))].join(', ')}`);
+}
 
 const chrome = await launch({
   chromePath: chromium.executablePath(),
@@ -41,23 +61,20 @@ const chrome = await launch({
 
 const rows = [];
 try {
+  if (BYPASS) await bypassCookie(chrome.port);
   for (const { name, path } of PAGES) {
-    const result = await lighthouse(new URL(path, BASE_URL).href, {
+    const { lhr } = await lighthouse(new URL(path, BASE_URL).href, {
       port: chrome.port,
       output: 'json',
       logLevel: 'error',
       onlyCategories: ['performance', 'accessibility', 'best-practices'],
-      extraHeaders,
       blockedUrlPatterns: ['*openstreetmap.org*'],
     });
-    const { categories, audits } = result.lhr;
-    // Nothing may have reached another host (blocked requests have status -1).
-    const own = new URL(BASE_URL).origin;
-    const leaked = (audits['network-requests']?.details?.items ?? [])
-      .filter((r) => /^https?:/.test(r.url) && new URL(r.url).origin !== own && r.statusCode !== -1);
-    if (leaked.length > 0) throw new Error(`Requests reached another host: ${leaked.map((r) => new URL(r.url).host).join(', ')}`);
-    const score = (id) => Math.round((categories[id]?.score ?? 0) * 100);
-    const value = (id) => audits[id]?.displayValue ?? '–';
+    if (lhr.runtimeError) throw new Error(`Lighthouse could not load ${path}: ${lhr.runtimeError.message}`);
+    checkHosts(lhr.audits);
+    // A category that could not be computed has no score: '–', not 0.
+    const score = (id) => (typeof lhr.categories[id]?.score === 'number' ? Math.round(lhr.categories[id].score * 100) : '–');
+    const value = (id) => lhr.audits[id]?.displayValue ?? '–';
     rows.push({
       name,
       performance: score('performance'),
