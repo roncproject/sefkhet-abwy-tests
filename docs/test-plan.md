@@ -51,6 +51,8 @@ acceptance database (§2).
 | API | Playwright request context | `tests/platform.spec.js` | Local, app CI, acceptance | Plain HTTP calls to `/api/*` |
 | Security headers | Playwright | `tests/platform.spec.js` | Local, app CI, acceptance | The page must carry a CSP, and the app must run under it without violations |
 | Timing | Playwright, browser timings | `tests/performance.spec.js` | Local, app CI, acceptance | Generous limits; the numbers are printed in the log (README) |
+| API timing | `npm run perf:api` (`perf/api-timing.js`) | App repository, `acceptance.yml` | Every Monday, and on demand, after the tests | The real `/api/places` and `/api/monument-counts` for five fixed areas, 20 calls each: first call, median and 95th percentile in the run's summary. No limit yet: `API_P95_LIMIT_MS` once a few weeks of numbers are in (app #124) |
+| Lighthouse | `npm run perf:lighthouse` (`perf/lighthouse.js`) | App repository, `acceptance.yml` | Every Monday, and on demand, after the tests | The map and About on a phone profile: performance, accessibility and best-practices scores, LCP, TBT and CLS, as a trend. The map tiles are blocked, so the bypass header never leaves the app's address; the report is never saved (app #124) |
 | Size budget | `npm run size` | App repository, `e2e.yml` | Every app pull request | The built JavaScript and CSS must stay under a set size |
 | Backup check | `npm run backup`, `npm run restore -- --verify` | App repository, `backup-check.yml` | Every Monday, and on demand | Backs up the acceptance database on the runner, reads every file back and compares the counts. Read-only |
 | Dependency audit | `npm audit` | App repository, `audit.yml` | Every push and pull request, and every Monday | Runtime packages fail at any severity; build tools at high and critical |
@@ -306,5 +308,5 @@ gives (a request, a state, an attribute), or drive the page's clock.
 | No accessibility audit | Contrast or labelling problems go unnoticed | `@axe-core/playwright` on the map and every panel (app #121) |
 | Position symbol outside the bounds | Not checked that no symbol is drawn for a visitor outside the Benelux: it is drawn on the map's canvas | Extend the map's test attribute, or a screenshot comparison |
 | No visual checks | Layout regressions go unnoticed | Screenshot comparison for the map and panels |
-| Speed of the servers | The timing tests stub the network, so a slow API or database is not measured | API timing and Lighthouse against acceptance, weekly (app #124) |
+| Speed of the servers | API timing and Lighthouse only report, they fail on nothing yet | Set `API_P95_LIMIT_MS` and Lighthouse limits after a few weeks of numbers (app #124) |
 | Install on a device that has the app | In a browser tab the install entry still shows | App #132 |

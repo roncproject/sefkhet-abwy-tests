@@ -29,6 +29,11 @@ is refused.
 | `tests/platform.spec.js` | The Content-Security-Policy · requests only to the app and the tile server · the published software licences · `/api/health`, its database check and HEAD · `/api/geo` with and without location headers · the input checks of `/api/places` and `/api/monument-counts` · the manifest, the service worker and the offline start |
 | `tests/performance.spec.js` | The map opens, shows tiles and asks for data within generous time limits · after a drag it asks for the new view within 2 s |
 
+Next to the tests, `perf/` measures the real servers (app #124): `npm run perf:api`
+times `/api/places` and `/api/monument-counts` for five fixed areas, and
+`npm run perf:lighthouse` runs Lighthouse on the map and About. Both need `BASE_URL`
+(and `VERCEL_BYPASS`), refuse the live site and only report.
+
 90 tests in all (`npx playwright test --list`). The [test plan](docs/test-plan.md)
 describes them one by one, grouped by risk, with the levels, environments,
 test data, flaky tests and known gaps.
@@ -98,6 +103,7 @@ The test code and setup are public; the results are not (app #137).
 - **Here**, a pull request only checks that the test code passes lint and that the
   tests load. This repository holds no secrets and runs nothing against the app.
 - **The private app repository** runs these tests against a fresh build on every
-  pull request, against the acceptance environment every Monday and on demand, and
-  the security scans of this repository every day. Only the owner can read those results.
+  pull request, against the acceptance environment every Monday and on demand (then
+  also the API timing and Lighthouse), and the security scans of this repository
+  every day. Only the owner can read those results.
   No reports or traces are uploaded.
