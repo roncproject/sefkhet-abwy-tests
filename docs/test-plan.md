@@ -309,4 +309,4 @@ gives (a request, a state, an attribute), or drive the page's clock.
 | Position symbol outside the bounds | Not checked that no symbol is drawn for a visitor outside the Benelux: it is drawn on the map's canvas | Extend the map's test attribute, or a screenshot comparison |
 | No visual checks | Layout regressions go unnoticed | Screenshot comparison for the map and panels |
 | Speed of the servers | API timing and Lighthouse only report, they fail on nothing yet | Set `API_P95_LIMIT_MS` and Lighthouse limits after a few weeks of numbers (app #124) |
-| Install on a device that has the app | In a browser tab the install entry still shows | App #132 |
+| Install on a device that has the app | Firefox, Safari and browsers on iOS can't tell, so the entry still shows there | None possible; Chrome and Edge are covered (app #132) |
