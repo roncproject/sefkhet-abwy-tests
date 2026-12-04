@@ -16,12 +16,18 @@
  * It fails (after printing) only when calls failed, or when API_P95_LIMIT_MS
  * is set and an area's 95th percentile is above it. No limit is set yet: that
  * comes after a few weeks of numbers. API_CALLS changes the 20 calls.
+ *
+ * A call gives up after 15 s, and the whole run stops calling after 8
+ * minutes (the workflow step allows 10), so the table, with what was
+ * measured until then, is always printed.
  */
 import { appendFileSync } from 'node:fs';
 import { BASE_URL, BYPASS, positive } from './_target.js';
 
 const CALLS = positive('API_CALLS', 20);
 const LIMIT = positive('API_P95_LIMIT_MS', null);
+const CALL_TIMEOUT = 15_000;
+const DEADLINE = Date.now() + 8 * 60_000;
 // The bypass header goes to the app's own address only: no redirects followed.
 const headers = BYPASS ? { 'x-vercel-protection-bypass': BYPASS } : {};
 
@@ -40,7 +46,7 @@ const percentile = (sorted, p) => sorted[Math.min(sorted.length - 1, Math.ceil(p
 /** The time one call takes, in ms; throws when it fails. */
 async function time(path) {
   const started = performance.now();
-  const res = await fetch(new URL(path, BASE_URL), { headers, redirect: 'error', signal: AbortSignal.timeout(30_000) });
+  const res = await fetch(new URL(path, BASE_URL), { headers, redirect: 'error', signal: AbortSignal.timeout(CALL_TIMEOUT) });
   await res.arrayBuffer();
   if (!res.ok) throw new Error(`HTTP ${res.status}`);
   return performance.now() - started;
@@ -51,6 +57,10 @@ for (const { name, path } of AREAS) {
   const times = [];
   const errors = [];
   for (let i = 0; i < CALLS; i++) {
+    if (Date.now() > DEADLINE) {
+      errors.push('not run: time is up');
+      continue;
+    }
     try {
       times.push(await time(path));
     } catch (err) {
