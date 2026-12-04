@@ -208,3 +208,19 @@ test.describe('installable app', () => {
     await context.setOffline(false);
   });
 });
+
+// The Wikipedia preview's server function (app issue #144) asks Wikipedia
+// only for a title in one of the app's languages. These tests see only the
+// answer, not the server's own calls: the error text shows it came from the
+// input check, which runs before any call to Wikipedia; Wikipedia's own
+// failures answer 404 or 502 with other texts.
+test('the Wikipedia preview refuses an unknown language and a title that is too long', async ({ request }) => {
+  const unknown = await request.get('/api/wiki-summary?lang=xx&title=Euromast');
+  expect(unknown.status()).toBe(400);
+  expect(await unknown.json()).toEqual({ error: 'Unknown language' });
+  for (const title of ['a'.repeat(256), 'a|b', '..']) {
+    const refused = await request.get(`/api/wiki-summary?lang=nl&title=${encodeURIComponent(title)}`);
+    expect(refused.status(), title).toBe(400);
+    expect(await refused.json(), title).toEqual({ error: 'Not a Wikipedia title' });
+  }
+});
