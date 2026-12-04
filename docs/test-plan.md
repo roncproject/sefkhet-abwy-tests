@@ -107,12 +107,13 @@ servers:
 | `/api/geo` | IP position | None by default; Amsterdam, Chicago, Cologne and others in the location and coverage tests |
 | `/api/places` | Places in the visible box, only the kinds in `kinds=` and groups in `art=` when given | Real objects, each moved onto the device position for the card tests: two Rotterdam rijksmonumenten, the Witte Huis (with its Wikipedia articles), De Kuip (a municipal monument), a Rotterdam artwork, a mural (Melly Shum), a wall poem (Wikimedia Commons), and monuments in Brussels, Antwerp, Wallonia and Luxembourg |
 | `/api/monument-counts` | Counts per grid cell | Two cells, the first at the device position; none in the coverage tests |
+| `/api/wiki-summary` | The first lines of a Wikipedia article (app #144) | The Witte Huis article's title, one sentence and its addresses; or a 502, in the preview tests only |
 | OpenStreetMap tiles | Map tiles | A one-pixel PNG |
 
 ## 5. Test inventory
 
 The tests, grouped by what could go wrong. Every test is listed once.
-`npx playwright test --list` gives the count (90 tests in December 2026).
+`npx playwright test --list` gives the count (98 tests in December 2026).
 
 **Location and coverage**
 
@@ -161,6 +162,10 @@ The tests, grouped by what could go wrong. Every test is listed once.
 | A Walloon monument shows its description, municipality and official record, Wikipedia in French | `map` | The Walloon card, French article first |
 | A Luxembourg monument shows Luxembourgish and French side by side, its protection and Wikidata | `map` | Luxembourgish first, the official term, the credit |
 | A Dutch municipal monument shows its protection, address, Wikidata and Wikipedia | `map` | Municipal monuments (app #55) are shown and credited |
+| Preview shows the first lines of the Wikipedia article over the map, with its credit | `map` | The preview (app #144) asks for the first article, shows it with CC BY-SA credit and links; Close returns focus to Preview |
+| Escape closes only the preview; the card stays | `map` | Escape in the dialog does not close the card too |
+| A preview that cannot be loaded says so and still links to the article | `map` | A failed summary leaves a way to the article, without a credit for text not shown |
+| Only the first Wikipedia link has a Preview | `map` | Bilingual cards get one Preview, for the first article |
 | A wall poem from Wikimedia Commons: named after its poet, approximate, linked to the photo | `map` | A work without a title, an approximate position, the Commons credit |
 
 **Filter and labels**
@@ -231,6 +236,7 @@ The tests, grouped by what could go wrong. Every test is listed once.
 | /api/monument-counts refuses a missing or oversized box without a lookup | `platform` | Input checks run before any database lookup |
 | /api/places refuses an incomplete or oversized box without a lookup | `platform` | Input checks run before any database lookup |
 | /api/places and /api/monument-counts refuse an unknown kind or kind of art without a lookup | `platform` | The filter is checked before any lookup |
+| The Wikipedia preview refuses an unknown language and a title that is too long | `platform` | `/api/wiki-summary` only asks Wikipedia for a title in the app's languages |
 
 **Speed**
 
