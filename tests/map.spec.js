@@ -224,7 +224,9 @@ test('Preview shows the first lines of the Wikipedia article over the map, with 
   const dialog = page.getByRole('dialog', { name: SUMMARY.title });
   await expect(dialog).toBeVisible();
   await expect(dialog).toContainText(SUMMARY.extract);
-  expect(asked).toEqual([{ lang: 'nl', title: WITTE_HUIS.wikipedia.nl }]);
+  // Every request is for the first article (React's development mode asks twice).
+  expect(asked.length).toBeGreaterThan(0);
+  for (const one of asked) expect(one).toEqual({ lang: 'nl', title: WITTE_HUIS.wikipedia.nl });
   const read = dialog.getByRole('link', { name: 'Read on Wikipedia ↗' });
   await expect(read).toHaveAttribute('href', SUMMARY.url);
   await expect(read).toHaveAttribute('target', '_blank');
@@ -232,6 +234,11 @@ test('Preview shows the first lines of the Wikipedia article over the map, with 
   await expect(dialog.getByRole('link', { name: 'its authors' })).toHaveAttribute('href', SUMMARY.history);
   await expect(dialog.getByRole('link', { name: 'CC BY-SA 4.0' }))
     .toHaveAttribute('href', 'https://creativecommons.org/licenses/by-sa/4.0/');
+
+  // A click inside the dialog, beside the text, leaves it open.
+  const box = await dialog.boundingBox();
+  await page.mouse.click(box.x + box.width - 10, box.y + box.height - 10);
+  await expect(dialog).toBeVisible();
 
   // Close returns to the card, with the focus back on Preview.
   await dialog.getByRole('button', { name: 'Close preview' }).click();

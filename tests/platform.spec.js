@@ -218,4 +218,6 @@ test('the Wikipedia preview refuses an unknown language and a title that is too 
   expect(long.status()).toBe(400);
   const forbidden = await request.get(`/api/wiki-summary?lang=nl&title=${encodeURIComponent('a|b')}`);
   expect(forbidden.status()).toBe(400);
+  const dots = await request.get('/api/wiki-summary?lang=nl&title=..');
+  expect(dots.status()).toBe(400);
 });
