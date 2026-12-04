@@ -276,7 +276,7 @@ export async function holds(page, ms, check) {
   const end = Date.now() + ms;
   await check();
   while (Date.now() < end) {
-    await page.waitForTimeout(100); // eslint-disable-line playwright/no-wait-for-timeout -- an absence can only be watched for a while
+    await page.waitForTimeout(100); // eslint-disable-line playwright/no-wait-for-timeout, sonarjs/no-fixed-wait-in-tests -- an absence can only be watched for a while
     await check();
   }
 }
@@ -288,7 +288,7 @@ export async function holds(page, ms, check) {
  * each use.
  */
 export async function pause(page, ms) {
-  await page.waitForTimeout(ms); // eslint-disable-line playwright/no-wait-for-timeout -- the pause is part of the test
+  await page.waitForTimeout(ms); // eslint-disable-line playwright/no-wait-for-timeout, sonarjs/no-fixed-wait-in-tests -- the pause is part of the test
 }
 
 /**
