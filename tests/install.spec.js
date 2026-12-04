@@ -82,16 +82,22 @@ test('in a browser tab on a device with the app installed, the menu has no insta
   await expect(menu.getByRole('link', { name: 'Install the app' })).toHaveCount(0);
 });
 
-test('an install prompt brings the entry back, whatever the device said', async ({ page }) => {
+test('an install prompt brings the entry back, also after it is dismissed', async ({ page }) => {
   await installedOnDevice(page);
   await page.goto('/');
   await page.evaluate(() => {
     const event = new Event('beforeinstallprompt', { cancelable: true });
-    event.prompt = async () => {};
+    event.prompt = async () => { window.installPrompted = true; };
     event.userChoice = Promise.resolve({ outcome: 'dismissed' });
     window.dispatchEvent(event);
   });
-  const menu = await openMenu(page);
+  let menu = await openMenu(page);
+  await menu.getByRole('link', { name: 'Install the app' }).click();
+  await expect.poll(() => page.evaluate(() => window.installPrompted === true)).toBe(true);
+
+  // The click closed the menu. Dismissed: the app is still not installed, so the entry stays.
+  await expect(menu).toBeHidden();
+  menu = await openMenu(page);
   await expect(menu.getByRole('link', { name: 'Install the app' })).toBeVisible();
 });
 
