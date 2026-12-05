@@ -22,7 +22,7 @@ need only the address of a running copy.
 - **Cards and labels:** the card of every source (Dutch rijksmonumenten and
   municipal monuments, Brussels, Flanders, Wallonia, Luxembourg, public art, wall
   poems), the languages side by side, the links and credits; hover labels.
-- **The filter:** monuments, public art and its six groups.
+- **The filter:** monuments, inventoried buildings, public art and its six groups.
 - **The pages:** About, The map, Data, Sefkhet-Abwy, Legal and Contact, by menu,
   by address (also with a `#section`), by links between them; Back and Close.
 - **Install and updates:** the *Install the app* entry, the manifest and its
@@ -113,7 +113,7 @@ servers:
 ## 5. Test inventory
 
 The tests, grouped by what could go wrong. Every test is listed once.
-`npx playwright test --list` gives the count (105 tests in December 2026).
+`npx playwright test --list` gives the count (109 tests in December 2026).
 
 **Location and coverage**
 
@@ -162,6 +162,8 @@ The tests, grouped by what could go wrong. Every test is listed once.
 | A Walloon monument shows its description, municipality and official record, Wikipedia in French | `map` | The Walloon card, French article first |
 | A Luxembourg monument shows Luxembourgish and French side by side, its protection and Wikidata | `map` | Luxembourgish first, the official term, the credit |
 | A Dutch municipal monument shows its protection, address, Wikidata and Wikipedia | `map` | Municipal monuments (app #55) are shown and credited |
+| An inventoried Brussels building shows French and Dutch, its architects, year and both inventory pages | `map` | Inventoried, not protected, buildings (app #30): bilingual, since when, both links, credited |
+| An inventoried Antwerp building shows since when and links to the Flemish inventory | `map` | The Antwerp inventory card |
 | A Rotterdam artwork links to its BKOR page after Wikidata | `map` | The BKOR link from Wikidata (app #150), in its place after Wikidata |
 | An artwork with an address elsewhere has no BKOR link | `map` | Only addresses on bkor.nl become links |
 | An artwork without a BKOR address has no BKOR link | `map` | No link without an address |
@@ -180,7 +182,8 @@ The tests, grouped by what could go wrong. Every test is listed once.
 | Test | File | Proves |
 |---|---|---|
 | Shows every kind by default, without a filter in the requests | `filter` | Everything on at first |
-| Hiding public art asks for monuments only, and closes an open artwork card | `filter` | The filter reaches the API; no card of a hidden kind stays open |
+| Hiding public art asks for monuments and inventoried buildings only, and closes an open artwork card | `filter` | The filter reaches the API; no card of a hidden kind stays open |
+| Hiding inventoried buildings asks for the other kinds and closes an open inventory card | `filter` | The *Inventoried* button (app #30) |
 | Everything can be turned off: no requests, an empty map and a hint; on again drops the filter | `filter` | Deselecting all is allowed and costs no lookups |
 | The count circles follow the filter | `filter` | Counts and markers show the same kinds |
 | The kinds of public art open under Public art and filter on their own | `filter` | The six groups, `art=`, and Public art half on, all on and all off |
@@ -188,6 +191,7 @@ The tests, grouped by what could go wrong. Every test is listed once.
 | Resting the mouse on a monument shows its name; moving off hides it | `hover` | The label after a short rest |
 | With a card open, other markers still get a label, the open one does not | `hover` | Exploring continues while a card is open |
 | A Brussels label shows the French and Dutch name, equal | `hover` | Both names, the same size and weight |
+| The label of an inventoried building says so, in French and Dutch | `hover` | *Inventoried building · Brussels* |
 | An artwork label shows its artist and year | `hover` | The label's second line per kind |
 | A mural's label names its kind of art | `hover` | The group of public art on the label |
 | A Flemish label names the municipality | `hover` | The place from the source, not a fixed city |

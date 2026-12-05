@@ -5,7 +5,7 @@
  * The label is an HTML element over the map (the markers themselves are in a
  * WebGL canvas), marked aria-hidden as a visual aid, so it is found by class.
  */
-import { test, expect, waitForMap, holds, DEVICE, PLACES, BRUSSELS, ANTWERP, ARTWORK, MURAL } from './fixtures.js';
+import { test, expect, waitForMap, holds, DEVICE, PLACES, BRUSSELS, ANTWERP, ARTWORK, MURAL, BRUSSELS_INVENTORY } from './fixtures.js';
 
 test.use({ permissions: ['geolocation'], geolocation: DEVICE });
 
@@ -81,6 +81,18 @@ test('a Brussels label shows the French and Dutch name, equal', async ({ page, s
     return `${s.fontSize} ${s.fontWeight}`;
   }));
   expect(fr).toBe(nl);
+});
+
+test('the label of an inventoried building says so, in French and Dutch', async ({ page, stubNetwork }) => {
+  const { x, y } = await openMap(page, stubNetwork, [BRUSSELS_INVENTORY]);
+  const label = page.locator('.map-label');
+  await expect(async () => {
+    await page.mouse.move(x + 60, y + 60);
+    await page.mouse.move(x, y);
+    await expect(label).toBeVisible({ timeout: 1_500 });
+  }).toPass({ timeout: 15_000 });
+  await expect(label.locator('.map-label-name')).toHaveText(BRUSSELS_INVENTORY.names.map((v) => v.name));
+  await expect(label.locator('.map-label-kind')).toHaveText('Inventoried building · Brussels');
 });
 
 test('an artwork label shows its artist and year', async ({ page, stubNetwork }) => {
