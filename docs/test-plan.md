@@ -113,7 +113,7 @@ servers:
 ## 5. Test inventory
 
 The tests, grouped by what could go wrong. Every test is listed once.
-`npx playwright test --list` gives the count (101 tests in December 2026).
+`npx playwright test --list` gives the count (102 tests in December 2026).
 
 **Location and coverage**
 
@@ -168,6 +168,7 @@ The tests, grouped by what could go wrong. Every test is listed once.
 | Only the first Wikipedia link has a Preview | `map` | Bilingual cards get one Preview, for the first article |
 | The map follows the device position as it moves | `map` | While travelling the map moves along with the position (app #149) |
 | After a drag the map stops following; the location button starts it again | `map` | The visitor's own view is never pulled away; the button shows and restarts following |
+| A map rebuilt after the connection returns does not start following again after a drag | `map` | The visitor's choice survives a rebuild |
 | Opening a card stops following, so its marker stays in view | `map` | A card holds the map still |
 | A wall poem from Wikimedia Commons: named after its poet, approximate, linked to the photo | `map` | A work without a title, an approximate position, the Commons credit |
 
