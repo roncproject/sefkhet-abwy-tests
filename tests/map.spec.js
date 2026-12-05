@@ -349,7 +349,7 @@ test('an inventoried Brussels building shows French and Dutch, its architects, y
   await expect(card).toContainText(`${BRUSSELS_INVENTORY.makers} · built 1958`);
   await expect(card).toContainText('in the inventory since 2024');
   const links = card.getByRole('link');
-  await expect(links).toHaveText(['Inventaire ↗', 'Inventaris ↗']);
+  await expect(links).toHaveText(['Inventory (French) ↗', 'Inventory (Dutch) ↗']);
   await expect(links.nth(0)).toHaveAttribute('href', fr.url);
   await expect(links.nth(1)).toHaveAttribute('href', nl.url);
   await expect(card).toContainText('Source: urban.brussels, Inventaire du patrimoine architectural (CC BY 4.0)');

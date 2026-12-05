@@ -9,6 +9,7 @@ import { test, expect, waitForMap, waitForSettled, holds, DEVICE, PLACES, ARTWOR
 
 test.use({ permissions: ['geolocation'], geolocation: DEVICE });
 
+const ALL_KINDS = 'monument,inventoried,artwork';
 const filter = (page) => page.getByRole('group', { name: 'Show on the map' });
 const kindButton = (page, name) => filter(page).getByRole('button', { name, exact: true });
 
@@ -17,7 +18,7 @@ async function mapCentre(page) {
   return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
 }
 
-test('shows every kind by default, without a filter in the requests', async ({ page, stubNetwork }) => {
+test('shows every kind by default, each named in the requests', async ({ page, stubNetwork }) => {
   const { placesRequests } = await stubNetwork({ places: [ARTWORK, PLACES[1]] });
   await page.goto('/');
   await waitForMap(page);
@@ -27,7 +28,9 @@ test('shows every kind by default, without a filter in the requests', async ({ p
   await expect(kindButton(page, 'Inventoried')).toHaveAttribute('aria-pressed', 'true');
   await expect(kindButton(page, 'Public art')).toHaveAttribute('aria-pressed', 'true');
   await expect.poll(() => placesRequests.length).toBeGreaterThan(0);
-  expect(placesRequests.every((r) => r.kinds === null)).toBe(true);
+  // Always named: without kinds= the API leaves out what older copies of the app
+  // don't know (app #30).
+  expect(placesRequests.every((r) => r.kinds === ALL_KINDS)).toBe(true);
 });
 
 test('hiding public art asks for monuments and inventoried buildings only, and closes an open artwork card', async ({ page, stubNetwork }) => {
@@ -86,7 +89,7 @@ test('everything can be turned off: no requests, an empty map and a hint; on aga
   await kindButton(page, 'Inventoried').click();
   await kindButton(page, 'Public art').click();
   await expect(page.getByText('Nothing selected to show')).toBeHidden();
-  await expect.poll(() => placesRequests.at(-1)?.kinds).toBe(null);
+  await expect.poll(() => placesRequests.at(-1)?.kinds).toBe(ALL_KINDS);
 });
 
 test('the count circles follow the filter', async ({ page, stubNetwork }) => {
@@ -94,7 +97,7 @@ test('the count circles follow the filter', async ({ page, stubNetwork }) => {
   await page.goto('/');
   await waitForMap(page);
   await expect.poll(() => countsRequests.length).toBeGreaterThan(0);
-  expect(countsRequests.at(-1).kinds).toBeNull();
+  expect(countsRequests.at(-1).kinds).toBe(ALL_KINDS);
 
   await kindButton(page, 'Monuments').click();
   await expect.poll(() => countsRequests.at(-1)?.kinds).toBe('inventoried,artwork');
@@ -137,7 +140,7 @@ test('the kinds of public art open under Public art and filter on their own', as
   await expect(groups.getByRole('button', { name: 'Murals' })).toHaveAttribute('aria-pressed', 'false');
   await expect(kindButton(page, 'Public art')).toHaveAttribute('aria-pressed', 'mixed');
   await expect.poll(() => placesRequests.at(-1)?.art).toBe('memorial,other,poetry,relief,sculpture');
-  expect(placesRequests.at(-1).kinds).toBeNull();
+  expect(placesRequests.at(-1).kinds).toBe(ALL_KINDS);
 
   // Public art while half on: all on again, no filter.
   await kindButton(page, 'Public art').click();
