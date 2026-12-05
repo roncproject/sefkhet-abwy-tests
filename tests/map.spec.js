@@ -527,8 +527,8 @@ test('after a drag the map stops following; the location button starts it again'
   await expect(button).not.toHaveAttribute('data-following');
 
   // The position moves on, the map stays where the visitor put it.
-  await context.setGeolocation(MOVED);
   const dragged = placesRequests.at(-1).lon;
+  await context.setGeolocation(MOVED);
   await holds(page, 5_000, () => expect(placesRequests.at(-1).lon).toBe(dragged));
 
   await button.click();
@@ -544,13 +544,15 @@ test('a map rebuilt after the connection returns does not start following again 
   const button = page.getByRole('button', { name: 'Centre on my location' });
 
   const { x, y } = await mapCentre(page);
+  const beforeDrag = placesRequests.length;
   await page.mouse.move(x, y);
   await page.mouse.down();
   await page.mouse.move(x - 200, y - 100, { steps: 10 });
   await page.mouse.up();
+  await expect.poll(() => placesRequests.length).toBeGreaterThan(beforeDrag);
   await expect(button).not.toHaveAttribute('data-following');
 
-  // Going online again rebuilds the map.
+  // Going online again rebuilds the map, which then asks for places again.
   const before = placesRequests.length;
   await context.setOffline(true);
   await context.setOffline(false);
