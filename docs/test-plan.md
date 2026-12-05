@@ -113,7 +113,7 @@ servers:
 ## 5. Test inventory
 
 The tests, grouped by what could go wrong. Every test is listed once.
-`npx playwright test --list` gives the count (104 tests in December 2026).
+`npx playwright test --list` gives the count (105 tests in December 2026).
 
 **Location and coverage**
 
@@ -163,7 +163,8 @@ The tests, grouped by what could go wrong. Every test is listed once.
 | A Luxembourg monument shows Luxembourgish and French side by side, its protection and Wikidata | `map` | Luxembourgish first, the official term, the credit |
 | A Dutch municipal monument shows its protection, address, Wikidata and Wikipedia | `map` | Municipal monuments (app #55) are shown and credited |
 | A Rotterdam artwork links to its BKOR page after Wikidata | `map` | The BKOR link from Wikidata (app #150), in its place after Wikidata |
-| An artwork without a BKOR page, or with an address elsewhere, has no BKOR link | `map` | Only addresses on bkor.nl become links |
+| An artwork with an address elsewhere has no BKOR link | `map` | Only addresses on bkor.nl become links |
+| An artwork without a BKOR address has no BKOR link | `map` | No link without an address |
 | Preview shows the first lines of the Wikipedia article over the map, with its credit | `map` | The preview (app #144) asks for the first article, shows it with CC BY-SA credit and links; Close returns focus to Preview |
 | Escape closes only the preview; the card stays | `map` | Escape in the dialog does not close the card too |
 | A preview that cannot be loaded says so and still links to the article | `map` | A failed summary leaves a way to the article, without a credit for text not shown |

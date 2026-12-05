@@ -164,11 +164,18 @@ test('a Rotterdam artwork links to its BKOR page after Wikidata', async ({ page,
   await expect(links.nth(1)).toHaveAttribute('target', '_blank');
 });
 
-test('an artwork without a BKOR page, or with an address elsewhere, has no BKOR link', async ({ page, stubNetwork }) => {
+test('an artwork with an address elsewhere has no BKOR link', async ({ page, stubNetwork }) => {
   const elsewhere = { ...ARTWORK, bkor: 'https://example.com/beelden/obelisk/' };
   const card = await openCard(page, stubNetwork, elsewhere, `Artwork: ${ARTWORK.name}`);
-  await expect(card.getByRole('link', { name: `Wikidata ${ARTWORK.id}` })).toBeVisible();
-  await expect(card.getByRole('link', { name: 'BKOR ↗' })).toHaveCount(0);
+  // The Wikidata link is the card's only link: no BKOR link under any label.
+  await expect(card.getByRole('link')).toHaveCount(1);
+  await expect(card.getByRole('link')).toHaveText(`Wikidata ${ARTWORK.id} ↗`);
+});
+
+test('an artwork without a BKOR address has no BKOR link', async ({ page, stubNetwork }) => {
+  const card = await openCard(page, stubNetwork, ARTWORK, `Artwork: ${ARTWORK.name}`);
+  await expect(card.getByRole('link')).toHaveCount(1);
+  await expect(card.getByRole('link')).toHaveText(`Wikidata ${ARTWORK.id} ↗`);
 });
 
 test('clicking a Brussels monument shows French and Dutch side by side and equal, with the decree', async ({ page, stubNetwork }) => {
