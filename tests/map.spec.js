@@ -183,8 +183,8 @@ test('a Brussels artwork shows its title in French and Dutch side by side', asyn
   const card = await openCard(page, stubNetwork, BRUSSELS_ART, `Artwork: ${BRUSSELS_ART.name}`);
   const [fr, nl] = BRUSSELS_ART.names;
   await expect(card.getByRole('heading')).toHaveText([fr.name, nl.name]);
-  await expect(card.locator('[lang="fr"] h2')).toHaveText(fr.name);
-  await expect(card.locator('[lang="nl"] h2')).toHaveText(nl.name);
+  await expect(card.locator('h2:lang(fr)')).toHaveText(fr.name);
+  await expect(card.locator('h2:lang(nl)')).toHaveText(nl.name);
   await expect(card).toContainText(`${BRUSSELS_ART.artists} · ${BRUSSELS_ART.year}`);
   await expect(card.getByRole('link', { name: `Wikidata ${BRUSSELS_ART.id}` })).toHaveAttribute('href', BRUSSELS_ART.url);
 });
