@@ -489,6 +489,58 @@ test('"Centre on my location" returns to the device position after panning', asy
   expect(placesRequests.at(-1).lat).toBeCloseTo(DEVICE.latitude, 4);
 });
 
+// Following (app #149): while travelling, the map moves along with the
+// device position until the visitor moves the map or opens a card. The fake
+// position jumps about 300 m east, a few seconds of driving.
+const MOVED = { ...DEVICE, longitude: DEVICE.longitude + 0.0045 };
+
+test('the map follows the device position as it moves', async ({ page, context, stubNetwork }) => {
+  const { placesRequests } = await stubNetwork();
+  await page.goto('/');
+  await waitForMap(page);
+  await expect.poll(() => placesRequests.length).toBeGreaterThan(0);
+  const button = page.getByRole('button', { name: 'Centre on my location' });
+  await expect(button).toHaveAttribute('aria-pressed', 'true');
+
+  await context.setGeolocation(MOVED);
+  // The map moves at most every 4 s, then asks for the places at the new centre.
+  await expect.poll(() => placesRequests.at(-1).lon, { timeout: 10_000 }).toBeCloseTo(MOVED.longitude, 4);
+  expect(placesRequests.at(-1).lat).toBeCloseTo(MOVED.latitude, 4);
+  await expect(button).toHaveAttribute('aria-pressed', 'true');
+});
+
+test('after a drag the map stops following; the location button starts it again', async ({ page, context, stubNetwork }) => {
+  const { placesRequests } = await stubNetwork();
+  await page.goto('/');
+  await waitForMap(page);
+  await expect.poll(() => placesRequests.length).toBeGreaterThan(0);
+  const button = page.getByRole('button', { name: 'Centre on my location' });
+
+  const { x, y } = await mapCentre(page);
+  const before = placesRequests.length;
+  await page.mouse.move(x, y);
+  await page.mouse.down();
+  await page.mouse.move(x - 200, y - 100, { steps: 10 });
+  await page.mouse.up();
+  await expect.poll(() => placesRequests.length).toBeGreaterThan(before);
+  await expect(button).toHaveAttribute('aria-pressed', 'false');
+
+  // The position moves on, the map stays where the visitor put it.
+  await context.setGeolocation(MOVED);
+  const dragged = placesRequests.at(-1).lon;
+  await holds(page, 5_000, () => expect(placesRequests.at(-1).lon).toBe(dragged));
+
+  await button.click();
+  await expect(button).toHaveAttribute('aria-pressed', 'true');
+  await expect.poll(() => placesRequests.at(-1).lon).toBeCloseTo(MOVED.longitude, 4);
+});
+
+test('opening a card stops following, so its marker stays in view', async ({ page, stubNetwork }) => {
+  const card = await openCard(page, stubNetwork, WITTE_HUIS, `Monument: ${WITTE_HUIS.name}`);
+  await expect(card).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Centre on my location' })).toHaveAttribute('aria-pressed', 'false');
+});
+
 test('a wall poem from Wikimedia Commons: named after its poet, approximate, linked to the photo', async ({ page, stubNetwork }) => {
   const card = await openCard(page, stubNetwork, POEM, 'Artwork: Wall poem by Jan Prins');
   await expect(card.getByRole('heading')).toHaveText('Wall poem by Jan Prins');

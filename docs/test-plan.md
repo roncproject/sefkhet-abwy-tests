@@ -113,7 +113,7 @@ servers:
 ## 5. Test inventory
 
 The tests, grouped by what could go wrong. Every test is listed once.
-`npx playwright test --list` gives the count (98 tests in December 2026).
+`npx playwright test --list` gives the count (101 tests in December 2026).
 
 **Location and coverage**
 
@@ -166,6 +166,9 @@ The tests, grouped by what could go wrong. Every test is listed once.
 | Escape closes only the preview; the card stays | `map` | Escape in the dialog does not close the card too |
 | A preview that cannot be loaded says so and still links to the article | `map` | A failed summary leaves a way to the article, without a credit for text not shown |
 | Only the first Wikipedia link has a Preview | `map` | Bilingual cards get one Preview, for the first article |
+| The map follows the device position as it moves | `map` | While travelling the map moves along with the position (app #149) |
+| After a drag the map stops following; the location button starts it again | `map` | The visitor's own view is never pulled away; the button shows and restarts following |
+| Opening a card stops following, so its marker stays in view | `map` | A card holds the map still |
 | A wall poem from Wikimedia Commons: named after its poet, approximate, linked to the photo | `map` | A work without a title, an approximate position, the Commons credit |
 
 **Filter and labels**
