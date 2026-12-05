@@ -8,7 +8,7 @@
  * catch swapped latitude and longitude. The first stubbed monument sits at the
  * device position, which is the centre of the map, so a click there hits it.
  */
-import { test, expect, waitForMap, holds, pause, DEVICE, PLACES, ARTWORK, BRUSSELS, ANTWERP, WALLONIA, LUXEMBOURG, MUNICIPAL, WITTE_HUIS, POEM } from './fixtures.js';
+import { test, expect, waitForMap, holds, pause, DEVICE, PLACES, ARTWORK, BRUSSELS, ANTWERP, WALLONIA, LUXEMBOURG, MUNICIPAL, WITTE_HUIS, POEM, BRUSSELS_INVENTORY, ANTWERP_INVENTORY } from './fixtures.js';
 
 async function mapCentre(page) {
   const box = await page.getByRole('application', { name: 'Map centred on your location' }).boundingBox();
@@ -335,6 +335,34 @@ test('a Luxembourg monument shows Luxembourgish and French side by side, its pro
   const link = card.getByRole('link', { name: `Wikidata ${LUXEMBOURG.reference}` });
   await expect(link).toHaveAttribute('href', LUXEMBOURG.url);
   await expect(card).toContainText('Source: Wikidata (CC0)');
+});
+
+// Inventoried, not protected, buildings (app #30): the card says since when,
+// with the architects and year, and links to the inventory, in Brussels in
+// French and Dutch side by side.
+test('an inventoried Brussels building shows French and Dutch, its architects, year and both inventory pages', async ({ page, stubNetwork }) => {
+  const card = await openCard(page, stubNetwork, BRUSSELS_INVENTORY, `Inventoried building: ${BRUSSELS_INVENTORY.name}`);
+  const [fr, nl] = BRUSSELS_INVENTORY.names;
+  await expect(card.getByRole('heading')).toHaveText([fr.name, nl.name]);
+  await expect(card.locator('[lang="fr"]')).toContainText(fr.address);
+  await expect(card.locator('[lang="nl"]')).toContainText(nl.address);
+  await expect(card).toContainText(`${BRUSSELS_INVENTORY.makers} · built 1958`);
+  await expect(card).toContainText('in the inventory since 2024');
+  const links = card.getByRole('link');
+  await expect(links).toHaveText(['Inventaire ↗', 'Inventaris ↗']);
+  await expect(links.nth(0)).toHaveAttribute('href', fr.url);
+  await expect(links.nth(1)).toHaveAttribute('href', nl.url);
+  await expect(card).toContainText('Source: urban.brussels, Inventaire du patrimoine architectural (CC BY 4.0)');
+});
+
+test('an inventoried Antwerp building shows since when and links to the Flemish inventory', async ({ page, stubNetwork }) => {
+  const card = await openCard(page, stubNetwork, ANTWERP_INVENTORY, `Inventoried building: ${ANTWERP_INVENTORY.name}`);
+  await expect(card.getByRole('heading')).toHaveText(ANTWERP_INVENTORY.name);
+  await expect(card).toContainText(ANTWERP_INVENTORY.address);
+  await expect(card).toContainText('in the inventory since 2019');
+  const link = card.getByRole('link', { name: `Onroerend Erfgoed ${ANTWERP_INVENTORY.reference}` });
+  await expect(link).toHaveAttribute('href', ANTWERP_INVENTORY.url);
+  await expect(card).toContainText('Source: Onroerend Erfgoed (Free Open Data Licence Flanders)');
 });
 
 // Municipal monuments come from Wikidata (app issue #55); the card says what protects them.

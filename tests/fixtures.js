@@ -107,6 +107,39 @@ export const BRUSSELS = {
  * A rijksmonument with a Dutch Wikipedia article (found through Wikidata),
  * moved onto the device position.
  */
+/**
+ * An inventoried building in Brussels (app #30), as /api/places returns it:
+ * in the legal inventory, not protected; names and addresses in French and
+ * Dutch, each with its inventory page. Real entry, moved onto the device
+ * position.
+ */
+export const BRUSSELS_INVENTORY = {
+  kind: 'inventoried', source: 'brussels-inventory',
+  id: '2', reference: '2', name: 'Immeuble de bureaux / Kantoorgebouw', type: null,
+  address: 'Rue de la Madeleine 63 / Magdalenasteenweg 63',
+  place: '1000 Bruxelles Pentagone / 1000 Brussel Vijfhoek',
+  status: 'inventoried', since: '2024-08-19', country: 'BE',
+  makers: 'Jean ROMBAUX (1958-1959), Philippe DUMONT (1958-1959)', year: 1958,
+  url: 'https://monument.heritage.brussels/fr/Bruxelles_Pentagone/Place_de_l_Albertine/1/37946',
+  names: [
+    { lang: 'fr', name: 'Immeuble de bureaux', address: 'Rue de la Madeleine 63', place: '1000 Bruxelles Pentagone',
+      url: 'https://monument.heritage.brussels/fr/Bruxelles_Pentagone/Place_de_l_Albertine/1/37946' },
+    { lang: 'nl', name: 'Kantoorgebouw', address: 'Magdalenasteenweg 63', place: '1000 Brussel Vijfhoek',
+      url: 'https://monument.heritage.brussels/nl/Brussel_Vijfhoek/Albertinaplein/1/37946' },
+  ],
+  latitude: DEVICE.latitude, longitude: DEVICE.longitude,
+};
+
+/** An established, not protected, building in Antwerp (app #30). Real entry, moved. */
+export const ANTWERP_INVENTORY = {
+  kind: 'inventoried', source: 'antwerp-inventory',
+  id: '100543', reference: '100543', name: 'Traditioneel diephuis', type: null,
+  address: 'Hoofdkerkstraat 4', place: 'Antwerpen',
+  status: 'inventoried', since: '2019-03-29', country: 'BE', names: null,
+  url: 'https://inventaris.onroerenderfgoed.be/aanduidingsobjecten/100543',
+  latitude: DEVICE.latitude, longitude: DEVICE.longitude,
+};
+
 export const WITTE_HUIS = {
   kind: 'monument', source: 'rce',
   id: '56779.00', number: 334003, name: 'Witte Huis', type: 'Handel en kantoor',

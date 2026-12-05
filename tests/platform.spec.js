@@ -133,7 +133,7 @@ test('/api/places refuses an incomplete or oversized box without a lookup', asyn
 
 test('/api/places and /api/monument-counts refuse an unknown kind or kind of art without a lookup', async ({ request }) => {
   const box = 'west=4.47&south=51.90&east=4.49&north=51.91';
-  const expected = { error: 'kinds must be one or more of monument, artwork' };
+  const expected = { error: 'kinds must be one or more of monument, inventoried, artwork' };
   const places = await request.get(`/api/places?${box}&lat=51.905&lon=4.48&kinds=castle`);
   expect(places.status()).toBe(400);
   expect(await places.json()).toEqual(expected);

@@ -34,7 +34,7 @@ times `/api/places` and `/api/monument-counts` for five fixed areas, and
 `npm run perf:lighthouse` runs Lighthouse on the map and About. Both need `BASE_URL`
 (and `VERCEL_BYPASS`), refuse the live site and report; only failed calls fail.
 
-105 tests in all (`npx playwright test --list`). The [test plan](docs/test-plan.md)
+109 tests in all (`npx playwright test --list`). The [test plan](docs/test-plan.md)
 describes them one by one, grouped by risk, with the levels, environments,
 test data, flaky tests and known gaps.
 
