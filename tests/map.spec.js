@@ -302,10 +302,15 @@ test('each Wikipedia link has its own Preview: French and Dutch in Brussels', as
   const asked = await stubSummary(page);
   const card = await openCard(page, stubNetwork, BRUSSELS, `Monument: ${BRUSSELS.name}`);
   await expect(card.getByRole('button', { name: /^Preview/ })).toHaveCount(2);
-  await expect(card.getByRole('button', { name: 'Preview the Wikipedia FR article' })).toBeVisible();
-  await card.getByRole('button', { name: 'Preview the Wikipedia NL article' }).click();
-  await expect(page.getByRole('dialog')).toBeVisible();
-  await expect.poll(() => asked.at(-1)).toEqual({ lang: 'nl', title: BRUSSELS.wikipedia.nl });
+  // Each asks for its own article.
+  for (const lang of ['fr', 'nl']) {
+    await card.getByRole('button', { name: `Preview the Wikipedia ${lang.toUpperCase()} article` }).click();
+    const dialog = page.getByRole('dialog');
+    await expect(dialog).toBeVisible();
+    await expect.poll(() => asked.at(-1)).toEqual({ lang, title: BRUSSELS.wikipedia[lang] });
+    await dialog.getByRole('button', { name: 'Close preview' }).click();
+    await expect(dialog).toBeHidden();
+  }
 });
 
 test('clicking a Flemish monument opens its card with a link to the Flemish inventory', async ({ page, stubNetwork }) => {
