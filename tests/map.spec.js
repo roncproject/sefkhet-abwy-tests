@@ -8,7 +8,7 @@
  * catch swapped latitude and longitude. The first stubbed monument sits at the
  * device position, which is the centre of the map, so a click there hits it.
  */
-import { test, expect, waitForMap, holds, pause, DEVICE, PLACES, ARTWORK, BRUSSELS, ANTWERP, WALLONIA, LUXEMBOURG, MUNICIPAL, WITTE_HUIS, POEM, BRUSSELS_INVENTORY, ANTWERP_INVENTORY } from './fixtures.js';
+import { test, expect, waitForMap, holds, pause, DEVICE, PLACES, ARTWORK, BRUSSELS, ANTWERP, WALLONIA, LUXEMBOURG, MUNICIPAL, WITTE_HUIS, POEM, BRUSSELS_INVENTORY, ANTWERP_INVENTORY, BRUSSELS_ART } from './fixtures.js';
 
 async function mapCentre(page) {
   const box = await page.getByRole('application', { name: 'Map centred on your location' }).boundingBox();
@@ -176,6 +176,17 @@ test('an artwork without a BKOR address has no BKOR link', async ({ page, stubNe
   const card = await openCard(page, stubNetwork, ARTWORK, `Artwork: ${ARTWORK.name}`);
   await expect(card.getByRole('link')).toHaveCount(1);
   await expect(card.getByRole('link')).toHaveText(`Wikidata ${ARTWORK.id} ↗`);
+});
+
+// Public art in Brussels (app #31): the title in French and Dutch, side by side.
+test('a Brussels artwork shows its title in French and Dutch side by side', async ({ page, stubNetwork }) => {
+  const card = await openCard(page, stubNetwork, BRUSSELS_ART, `Artwork: ${BRUSSELS_ART.name}`);
+  const [fr, nl] = BRUSSELS_ART.names;
+  await expect(card.getByRole('heading')).toHaveText([fr.name, nl.name]);
+  await expect(card.locator('h2[lang="fr"]')).toHaveText(fr.name);
+  await expect(card.locator('h2[lang="nl"]')).toHaveText(nl.name);
+  await expect(card).toContainText(`${BRUSSELS_ART.artists} · ${BRUSSELS_ART.year}`);
+  await expect(card.getByRole('link', { name: `Wikidata ${BRUSSELS_ART.id}` })).toHaveAttribute('href', BRUSSELS_ART.url);
 });
 
 test('clicking a Brussels monument shows French and Dutch side by side and equal, with the decree', async ({ page, stubNetwork }) => {

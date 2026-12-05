@@ -140,6 +140,19 @@ export const ANTWERP_INVENTORY = {
   latitude: DEVICE.latitude, longitude: DEVICE.longitude,
 };
 
+/**
+ * Public art in Brussels (app #31), from Wikidata: the title in French and
+ * Dutch, side by side. Real work (Madame Chapeau by Tom Frantzen), moved onto
+ * the device position.
+ */
+export const BRUSSELS_ART = {
+  kind: 'artwork', source: 'wikidata',
+  id: 'Q101094732', name: 'statue de Madame Chapeau', artists: 'Tom Frantzen', year: 2000, type: 'sculpture',
+  url: 'https://www.wikidata.org/wiki/Q101094732', art: ['sculpture'],
+  names: [{ lang: 'fr', name: 'statue de Madame Chapeau' }, { lang: 'nl', name: 'standbeeld van Madame Chapeau' }],
+  latitude: DEVICE.latitude, longitude: DEVICE.longitude,
+};
+
 export const WITTE_HUIS = {
   kind: 'monument', source: 'rce',
   id: '56779.00', number: 334003, name: 'Witte Huis', type: 'Handel en kantoor',

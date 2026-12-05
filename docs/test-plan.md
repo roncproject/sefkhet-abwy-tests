@@ -113,7 +113,7 @@ servers:
 ## 5. Test inventory
 
 The tests, grouped by what could go wrong. Every test is listed once.
-`npx playwright test --list` gives the count (109 tests in December 2026).
+`npx playwright test --list` gives the count (111 tests in December 2026).
 
 **Location and coverage**
 
@@ -156,6 +156,7 @@ The tests, grouped by what could go wrong. Every test is listed once.
 |---|---|---|
 | Clicking a monument opens its card with a link to the register | `map` | Hit testing, the card and its link; Escape closes it |
 | Clicking a public artwork opens its card with artist, year and a Wikidata link | `map` | The artwork card |
+| A Brussels artwork shows its title in French and Dutch side by side | `map` | Public art in Brussels (app #31): bilingual, equal, with `lang` |
 | Clicking a Brussels monument shows French and Dutch side by side and equal, with the decree | `map` | Bilingual Brussels, French first; protection and decree link |
 | A monument with a Wikipedia article links to it, in Dutch | `map` | The Wikipedia link and its language order; none where no article is known |
 | Clicking a Flemish monument opens its card with a link to the Flemish inventory | `map` | The Flemish card |
@@ -192,6 +193,7 @@ The tests, grouped by what could go wrong. Every test is listed once.
 | With a card open, other markers still get a label, the open one does not | `hover` | Exploring continues while a card is open |
 | A Brussels label shows the French and Dutch name, equal | `hover` | Both names, the same size and weight |
 | The label of an inventoried building says so, in French and Dutch | `hover` | *Inventoried building · Brussels* |
+| A Brussels artwork label shows its French and Dutch title | `hover` | Both titles, then the kind, artist and year |
 | An artwork label shows its artist and year | `hover` | The label's second line per kind |
 | A mural's label names its kind of art | `hover` | The group of public art on the label |
 | A Flemish label names the municipality | `hover` | The place from the source, not a fixed city |
