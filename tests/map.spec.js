@@ -308,11 +308,16 @@ test('each Wikipedia link and its Preview share one frame (#153)', async ({ page
   for (const lang of ['FR', 'NL']) {
     const frame = card.locator('.wiki-box').filter({ has: page.getByRole('link', { name: `Wikipedia ${lang} ↗` }) });
     await expect(frame).toHaveCount(1);
+    // Its own article only, with its own Preview, inside a visible line.
+    await expect(frame.getByRole('link')).toHaveCount(1);
+    await expect(frame.getByRole('button')).toHaveCount(1);
     await expect(frame.getByRole('button', { name: `Preview the Wikipedia ${lang} article` })).toBeVisible();
     await expect(frame).toHaveCSS('border-top-style', 'solid');
+    await expect(frame).toHaveCSS('border-top-width', '1px');
   }
   // The official link stays on its own line, outside the frames.
-  await expect(card.locator('.wiki-box').getByRole('link', { name: 'Protection decree (PDF) ↗' })).toHaveCount(0);
+  await expect(card.getByRole('link', { name: 'Protection decree (PDF)' })).toBeVisible();
+  await expect(card.locator('.wiki-box').getByRole('link', { name: 'Protection decree (PDF)' })).toHaveCount(0);
 });
 
 test('Escape closes only the preview; the card stays', async ({ page, stubNetwork }) => {
