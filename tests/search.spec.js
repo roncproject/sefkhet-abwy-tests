@@ -236,6 +236,28 @@ test('objects arriving later do not move the highlighted place', async ({ page, 
   await expect(page.getByRole('option', { selected: true })).toHaveText(chosen);
 });
 
+test('a long list scrolls within the screen; the arrow keys keep the highlight in view', async ({ page, stubNetwork }) => {
+  await page.setViewportSize({ width: 390, height: 640 });
+  const many = Array.from({ length: 10 }, (_, i) => ({ ...TINTIN, id: `bd-${i}`, name: `Tintin ${i + 1}`, names: undefined }));
+  await stubNetwork({ search: many });
+  await page.goto('/');
+  await waitForMap(page);
+
+  const box = await openSearch(page);
+  await box.fill('tintin');
+  const list = page.getByRole('listbox');
+  await expect(page.getByRole('option', { name: /^Tintin 10/ })).toBeAttached();
+  const { bottom } = await list.evaluate((el) => el.getBoundingClientRect());
+  expect(bottom).toBeLessThanOrEqual(640);
+  expect(await list.evaluate((el) => el.scrollHeight > el.clientHeight)).toBe(true);
+
+  // Up from the first wraps to the last, which scrolls into view.
+  await box.press('ArrowUp');
+  const last = page.getByRole('option', { name: /^Tintin 10/ });
+  await expect(last).toHaveAttribute('aria-selected', 'true');
+  await expect(last).toBeInViewport();
+});
+
 test('a town that is not a municipality is found, with the municipality it is in (#166)', async ({ page, stubNetwork }) => {
   const { placesRequests } = await stubNetwork();
   await page.goto('/');
