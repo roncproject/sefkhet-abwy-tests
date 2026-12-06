@@ -6,9 +6,9 @@
  * real places. Where the map has gone shows in the next request for counts
  * (zoom 13 is below street level): the box it asks for holds the place.
  *
- * Objects (step 2): /api/search is stubbed for the box; its own checks of the
- * text are tested against the real endpoint with texts it must refuse, which
- * it does before it touches any database.
+ * Objects (step 2) and makers (app #168): /api/search is stubbed for the box;
+ * its own checks of the text are tested against the real endpoint with texts
+ * it must refuse, which it does before it touches any database.
  */
 import { test, expect, waitForMap, holds, pause, DEVICE, COMIC_WALL } from './fixtures.js';
 
@@ -139,6 +139,8 @@ test('"Tintin" finds the Tintin wall; choosing it flies there and opens its card
   await box.fill('Tintin');
   const option = page.getByRole('option', { name: /Les Aventures de Tintin \/ De avonturen van Kuifje/ });
   await expect(option).toContainText('mural');
+  // Found by its name: the maker is not named.
+  await expect(option).not.toContainText('by Hergé');
   await expect(page.getByRole('listbox').getByText('Objects', { exact: true })).toBeVisible();
   await box.press('Enter');
 
@@ -234,6 +236,53 @@ test('objects arriving later do not move the highlighted place', async ({ page, 
   release();
   await expect(page.getByRole('option', { name: /Tintin/ })).toBeVisible();
   await expect(page.getByRole('option', { selected: true })).toHaveText(chosen);
+});
+
+// Two works in Rotterdam, about 2 km apart.
+const METZ = { name: 'Loekie Metz', works: 2, box: { west: 4.4700, south: 51.9100, east: 4.4950, north: 51.9250 } };
+
+test('a maker is found by name; choosing them shows all their works (#168)', async ({ page, stubNetwork }) => {
+  const { placesRequests, countsRequests } = await stubNetwork({ makers: [METZ] });
+  await page.goto('/');
+  await waitForMap(page);
+
+  const box = await openSearch(page);
+  await box.fill('metz');
+  const option = page.getByRole('option', { name: /^Loekie Metz/ });
+  await expect(option).toContainText('2 works');
+  await expect(page.getByRole('listbox').getByText('Makers', { exact: true })).toBeVisible();
+  await option.click();
+  await expect(box).toBeHidden();
+
+  // The map asks for a box that holds both corners of the works' box.
+  const holdsAll = (r) => r.west <= METZ.box.west && r.east >= METZ.box.east
+    && r.south <= METZ.box.south && r.north >= METZ.box.north
+    && r.east - r.west < 1;   // and not the whole country
+  await expect.poll(() => [...placesRequests, ...countsRequests].some(holdsAll), { timeout: 15_000 }).toBe(true);
+});
+
+test('choosing a maker turns every kind on in the filter (#168)', async ({ page, stubNetwork }) => {
+  await stubNetwork({ makers: [METZ] });
+  await page.goto('/');
+  await waitForMap(page);
+  const publicArt = page.getByRole('group', { name: 'Show on the map' }).getByRole('button', { name: 'Public art', exact: true });
+  await publicArt.click();
+  await expect(publicArt).toHaveAttribute('aria-pressed', 'false');
+
+  const box = await openSearch(page);
+  await box.fill('metz');
+  await page.getByRole('option', { name: /^Loekie Metz/ }).click();
+  await expect(publicArt).toHaveAttribute('aria-pressed', 'true');
+});
+
+test('a work found by its maker names the maker (#168)', async ({ page, stubNetwork }) => {
+  await stubNetwork({ search: [TINTIN] });
+  await page.goto('/');
+  await waitForMap(page);
+
+  const box = await openSearch(page);
+  await box.fill('herge');
+  await expect(page.getByRole('option', { name: /Les Aventures de Tintin/ })).toContainText('mural by Hergé');
 });
 
 test('a town that is not a municipality is found, with the municipality it is in (#166)', async ({ page, stubNetwork }) => {

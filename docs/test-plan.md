@@ -113,7 +113,7 @@ servers:
 ## 5. Test inventory
 
 The tests, grouped by what could go wrong. Every test is listed once.
-`npx playwright test --list` gives the count (136 tests in December 2026).
+`npx playwright test --list` gives the count (139 tests in December 2026).
 
 **Location and coverage**
 
@@ -219,6 +219,9 @@ The tests, grouped by what could go wrong. Every test is listed once.
 | "Tintin" finds the Tintin wall; choosing it flies there and opens its card | `search` | Objects in the same box (app #164 step 2) |
 | Quick typing asks once, after the last key; fewer than three letters never | `search` | Few requests: the pause and the minimum |
 | Places are still found when the object search fails | `search` | One half failing leaves the other |
+| A maker is found by name; choosing them shows all their works | `search` | Makers in the same box (app #168); the map fits their works |
+| Choosing a maker turns every kind on in the filter | `search` | A maker's works are never hidden by the filter (app #168) |
+| A work found by its maker names the maker | `search` | Why a work matched: "mural by Hergé" (app #168) |
 | Text with other characters is not searched for objects | `search` | Odd text never leaves the device |
 | Choosing an object of a kind the filter hides shows that kind again | `search` | The chosen object's marker is there under its card |
 | Objects arriving later do not move the highlighted place | `search` | Enter picks what was highlighted |
