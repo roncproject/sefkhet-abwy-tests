@@ -113,7 +113,7 @@ servers:
 ## 5. Test inventory
 
 The tests, grouped by what could go wrong. Every test is listed once.
-`npx playwright test --list` gives the count (116 tests in December 2026).
+`npx playwright test --list` gives the count (122 tests in December 2026).
 
 **Location and coverage**
 
@@ -203,6 +203,17 @@ The tests, grouped by what could go wrong. Every test is listed once.
 | A mural's label names its kind of art | `hover` | The group of public art on the label |
 | A Flemish label names the municipality | `hover` | The place from the source, not a fixed city |
 | On a touch screen: a tap opens the card and no hover label appears | `hover` | Hover is for mice only |
+
+**Search for a place**
+
+| Test | File | Proves |
+|---|---|---|
+| The search box finds Liège by its Dutch name and flies the map there | `search` | Other-language names find the official one (app #164); Enter picks; focus returns |
+| Brussels shows French and Dutch, and a click on a result flies there | `search` | Bilingual Brussels in the list; pointer choice |
+| Only a listed place can be chosen: Enter with no match does nothing | `search` | No free-text submit (the owner's security requirement) |
+| What is typed in the search box is never sent anywhere | `search` | Privacy: matching stays on the device |
+| Arrow keys move through the results; Escape closes and returns to the magnifier | `search` | Keyboard and screen-reader use (ARIA combobox) |
+| Escape in the search box closes only the search, not the page behind it | `search` | One Escape, one thing closed |
 
 **Pages and navigation**
 
