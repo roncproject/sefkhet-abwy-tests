@@ -2,25 +2,28 @@
  * The search box in the top bar (app #164, step 1): finding a town, province
  * or region in the built-in list and flying the map there.
  *
- * The list is the app's own public/places.json, so these tests use real
- * places. Where the map has gone shows in the next request for counts (zoom
- * 13 is below street level): the box it asks for holds the place. What is
- * typed must never leave the device.
+ * Places: the list is the app's own public/places.json, so these tests use
+ * real places. Where the map has gone shows in the next request for counts
+ * (zoom 13 is below street level): the box it asks for holds the place.
+ *
+ * Objects (step 2): /api/search is stubbed for the box; its own checks of the
+ * text are tested against the real endpoint with texts it must refuse, which
+ * it does before it touches any database.
  */
-import { test, expect, waitForMap, DEVICE } from './fixtures.js';
+import { test, expect, waitForMap, holds, pause, DEVICE, COMIC_WALL } from './fixtures.js';
 
 const LIEGE = { latitude: 50.6397, longitude: 5.5706 };
 
 test.use({ permissions: ['geolocation'], geolocation: DEVICE });
 
 async function openSearch(page) {
-  await page.getByRole('button', { name: 'Search for a place' }).click();
-  const box = page.getByRole('combobox', { name: 'Place' });
+  await page.getByRole('button', { name: 'Search for a place or object' }).click();
+  const box = page.getByRole('combobox', { name: 'Search' });
   await expect(box).toBeFocused();
   return box;
 }
 
-const holds = (request, at) => request.west < at.longitude && request.east > at.longitude
+const inBox = (request, at) => request.west < at.longitude && request.east > at.longitude
   && request.south < at.latitude && request.north > at.latitude;
 
 test('the search box finds Liège by its Dutch name and flies the map there', async ({ page, stubNetwork }) => {
@@ -38,8 +41,8 @@ test('the search box finds Liège by its Dutch name and flies the map there', as
 
   await box.press('Enter');
   await expect(box).toBeHidden();
-  await expect(page.getByRole('button', { name: 'Search for a place' })).toBeFocused();
-  await expect.poll(() => countsRequests.some((r) => holds(r, LIEGE)), { timeout: 15_000 }).toBe(true);
+  await expect(page.getByRole('button', { name: 'Search for a place or object' })).toBeFocused();
+  await expect.poll(() => countsRequests.some((r) => inBox(r, LIEGE)), { timeout: 15_000 }).toBe(true);
 });
 
 test('Brussels shows French and Dutch, and a click on a result flies there', async ({ page, stubNetwork }) => {
@@ -52,7 +55,7 @@ test('Brussels shows French and Dutch, and a click on a result flies there', asy
   const option = page.getByRole('option', { name: /^Bruxelles \/ Brussel/ }).first();
   await option.click();
   const centre = { latitude: 50.8467, longitude: 4.3517 };
-  await expect.poll(() => countsRequests.some((r) => holds(r, centre)), { timeout: 15_000 }).toBe(true);
+  await expect.poll(() => countsRequests.some((r) => inBox(r, centre)), { timeout: 15_000 }).toBe(true);
 });
 
 test('only a listed place can be chosen: Enter with no match does nothing', async ({ page, stubNetwork }) => {
@@ -64,26 +67,31 @@ test('only a listed place can be chosen: Enter with no match does nothing', asyn
 
   const box = await openSearch(page);
   await box.fill('Atlantis');
-  await expect(page.getByText('No place of that name')).toBeVisible();
+  await expect(page.getByText('Nothing found')).toBeVisible();
   await expect(page.getByRole('option')).toHaveCount(0);
   await box.press('Enter');
   await expect(box).toBeVisible();
   expect(placesRequests.length + countsRequests.length).toBe(before);
 });
 
-test('what is typed in the search box is never sent anywhere', async ({ page, stubNetwork }) => {
-  await stubNetwork();
+test('what is typed goes only to our own search, and only from three letters', async ({ page, stubNetwork }) => {
+  const { searchRequests } = await stubNetwork();
   const sent = [];
-  page.on('request', (r) => sent.push(`${r.url()} ${r.postData() ?? ''}`.toLowerCase()));
+  page.on('request', (r) => sent.push({ url: r.url().toLowerCase(), body: (r.postData() ?? '').toLowerCase() }));
   await page.goto('/');
   await waitForMap(page);
 
   const box = await openSearch(page);
-  await box.fill('zzqxjw');
+  await box.fill('zq');
   await expect(page.getByText('No place of that name')).toBeVisible();
-  await box.fill('Maastricht');
-  await expect(page.getByRole('option').first()).toContainText('Maastricht');
-  expect(sent.filter((s) => s.includes('zzqxjw') || s.includes('maastricht'))).toEqual([]);
+  await box.fill('zzqxjw');
+  await expect(page.getByText('Nothing found')).toBeVisible();
+  // Only the three-letter text, and only to our own /api/search; never elsewhere.
+  const leaked = sent.filter((r) => (r.url.includes('zzqxjw') || r.body.includes('zzqxjw') || r.url.includes('q=zq&') || r.url.endsWith('q=zq'))
+    && !new URL(r.url).pathname.startsWith('/api/search'));
+  expect(leaked).toEqual([]);
+  expect(new Set(sent.filter((r) => r.url.includes('zzqxjw')).map((r) => new URL(r.url).origin))).toEqual(new Set([new URL(page.url()).origin]));
+  expect(searchRequests).toEqual(['zzqxjw']);
 });
 
 test('arrow keys move through the results; Escape closes and returns to the magnifier', async ({ page, stubNetwork }) => {
@@ -101,7 +109,7 @@ test('arrow keys move through the results; Escape closes and returns to the magn
 
   await box.press('Escape');
   await expect(box).toBeHidden();
-  await expect(page.getByRole('button', { name: 'Search for a place' })).toBeFocused();
+  await expect(page.getByRole('button', { name: 'Search for a place or object' })).toBeFocused();
 });
 
 test('Escape in the search box closes only the search, not the page behind it', async ({ page, stubNetwork }) => {
@@ -116,4 +124,114 @@ test('Escape in the search box closes only the search, not the page behind it', 
   await box.press('Escape');
   await expect(box).toBeHidden();
   await expect(panel).toBeVisible();
+});
+
+const TINTIN = { ...COMIC_WALL, id: 'bd-les-aventures-de-tintin', name: 'Les Aventures de Tintin', artists: 'Hergé',
+  names: [{ lang: 'fr', name: 'Les Aventures de Tintin' }, { lang: 'nl', name: 'De avonturen van Kuifje' }],
+  latitude: 50.84535, longitude: 4.35032 };
+
+test('"Tintin" finds the Tintin wall; choosing it flies there and opens its card', async ({ page, stubNetwork }) => {
+  const { placesRequests } = await stubNetwork({ search: [TINTIN], places: [TINTIN] });
+  await page.goto('/');
+  await waitForMap(page);
+
+  const box = await openSearch(page);
+  await box.fill('Tintin');
+  const option = page.getByRole('option', { name: /Les Aventures de Tintin \/ De avonturen van Kuifje/ });
+  await expect(option).toContainText('mural');
+  await expect(page.getByRole('listbox').getByText('Objects', { exact: true })).toBeVisible();
+  await box.press('Enter');
+
+  await expect(page.getByRole('region', { name: `Artwork: ${TINTIN.name}` })).toBeVisible();
+  await expect.poll(() => placesRequests.some((r) => r.west < TINTIN.longitude && r.east > TINTIN.longitude
+    && r.south < TINTIN.latitude && r.north > TINTIN.latitude), { timeout: 15_000 }).toBe(true);
+});
+
+test('quick typing asks once, after the last key; fewer than three letters never', async ({ page, stubNetwork }) => {
+  const { searchRequests } = await stubNetwork({ search: [TINTIN] });
+  await page.goto('/');
+  await waitForMap(page);
+
+  const box = await openSearch(page);
+  await box.pressSequentially('Ti', { delay: 40 });
+  // The pause before a lookup is 300 ms: watch well past it that none is made.
+  await holds(page, 800, () => expect(searchRequests).toEqual([]));
+  await box.pressSequentially('ntin', { delay: 40 });
+  await expect(page.getByRole('option', { name: /Tintin/ })).toBeVisible();
+  await pause(page, 500);   // time for any late request to show up
+  expect(searchRequests).toEqual(['Tintin']);
+});
+
+test('places are still found when the object search fails', async ({ page, stubNetwork }) => {
+  await stubNetwork();
+  await page.route('**/api/search?*', (route) => route.fulfill({ status: 502, json: { error: 'Search failed' } }));
+  await page.goto('/');
+  await waitForMap(page);
+
+  const box = await openSearch(page);
+  await box.fill('Luik');
+  await expect(page.getByRole('option').first()).toContainText('Liège');
+  await expect(page.getByText('Objects could not be searched')).toBeVisible();
+});
+
+test('text with other characters is not searched for objects', async ({ page, stubNetwork }) => {
+  const { searchRequests } = await stubNetwork();
+  await page.goto('/');
+  await waitForMap(page);
+
+  const box = await openSearch(page);
+  await box.fill('<script>alert(1)</script>');
+  await holds(page, 800, () => expect(searchRequests).toEqual([]));
+});
+
+// The server's own checks: these texts are refused before any database is asked.
+for (const [what, q] of [
+  ['fewer than three letters', 'ab'],
+  ['other characters', '<script>'],
+  ['SQL characters', "x' or 1=1 --"],
+  ['LIKE characters', '%%%'],
+  ['more than 60 characters', 'a'.repeat(61)],
+]) {
+  test(`/api/search refuses ${what}`, async ({ request }) => {
+    const res = await request.get(`/api/search?q=${encodeURIComponent(q)}`);
+    expect(res.status()).toBe(400);
+    expect(await res.json()).toHaveProperty('error');
+  });
+}
+
+test('choosing an object of a kind the filter hides shows that kind again', async ({ page, stubNetwork }) => {
+  await stubNetwork({ search: [TINTIN], places: [TINTIN] });
+  await page.goto('/');
+  await waitForMap(page);
+  const publicArt = page.getByRole('group', { name: 'Show on the map' }).getByRole('button', { name: 'Public art', exact: true });
+  await publicArt.click();
+  await expect(publicArt).toHaveAttribute('aria-pressed', 'false');
+
+  const box = await openSearch(page);
+  await box.fill('Tintin');
+  await page.getByRole('option', { name: /Tintin/ }).click();
+  await expect(page.getByRole('region', { name: `Artwork: ${TINTIN.name}` })).toBeVisible();
+  // Its group, murals, is on again (the other groups stay off: "mixed").
+  await expect(publicArt).toHaveAttribute('aria-pressed', 'mixed');
+});
+
+test('objects arriving later do not move the highlighted place', async ({ page, stubNetwork }) => {
+  await stubNetwork({ search: [TINTIN] });
+  // The objects answer comes late, after the visitor has moved the highlight.
+  let release;
+  const late = new Promise((done) => { release = done; });
+  await page.route('**/api/search?*', async (route) => { await late; await route.fallback(); });
+  await page.goto('/');
+  await waitForMap(page);
+
+  const box = await openSearch(page);
+  await box.fill('Sint');
+  const options = page.getByRole('option');
+  await expect(options.nth(2)).toBeVisible();
+  await box.press('ArrowDown');
+  await box.press('ArrowDown');
+  const chosen = await options.nth(2).textContent();
+  release();
+  await expect(page.getByRole('option', { name: /Tintin/ })).toBeVisible();
+  await expect(page.getByRole('option', { selected: true })).toHaveText(chosen);
 });
