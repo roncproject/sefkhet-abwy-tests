@@ -113,7 +113,7 @@ servers:
 ## 5. Test inventory
 
 The tests, grouped by what could go wrong. Every test is listed once.
-`npx playwright test --list` gives the count (131 tests in December 2026).
+`npx playwright test --list` gives the count (133 tests in December 2026).
 
 **Location and coverage**
 
@@ -218,6 +218,8 @@ The tests, grouped by what could go wrong. Every test is listed once.
 | Quick typing asks once, after the last key; fewer than three letters never | `search` | Few requests: the pause and the minimum |
 | Places are still found when the object search fails | `search` | One half failing leaves the other |
 | Text with other characters is not searched for objects | `search` | Odd text never leaves the device |
+| Choosing an object of a kind the filter hides shows that kind again | `search` | The chosen object's marker is there under its card |
+| Objects arriving later do not move the highlighted place | `search` | Enter picks what was highlighted |
 | /api/search refuses fewer than three letters, other characters, SQL characters, LIKE characters, more than 60 characters (5 tests) | `search` | The server's own checks, before any database |
 
 **Pages and navigation**

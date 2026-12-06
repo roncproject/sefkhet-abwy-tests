@@ -198,3 +198,40 @@ for (const [what, q] of [
     expect(await res.json()).toHaveProperty('error');
   });
 }
+
+test('choosing an object of a kind the filter hides shows that kind again', async ({ page, stubNetwork }) => {
+  await stubNetwork({ search: [TINTIN], places: [TINTIN] });
+  await page.goto('/');
+  await waitForMap(page);
+  const publicArt = page.getByRole('group', { name: 'Show on the map' }).getByRole('button', { name: 'Public art', exact: true });
+  await publicArt.click();
+  await expect(publicArt).toHaveAttribute('aria-pressed', 'false');
+
+  const box = await openSearch(page);
+  await box.fill('Tintin');
+  await page.getByRole('option', { name: /Tintin/ }).click();
+  await expect(page.getByRole('region', { name: `Artwork: ${TINTIN.name}` })).toBeVisible();
+  // Its group, murals, is on again (the other groups stay off: "mixed").
+  await expect(publicArt).toHaveAttribute('aria-pressed', 'mixed');
+});
+
+test('objects arriving later do not move the highlighted place', async ({ page, stubNetwork }) => {
+  await stubNetwork({ search: [TINTIN] });
+  // The objects answer comes late, after the visitor has moved the highlight.
+  let release;
+  const late = new Promise((done) => { release = done; });
+  await page.route('**/api/search?*', async (route) => { await late; await route.fallback(); });
+  await page.goto('/');
+  await waitForMap(page);
+
+  const box = await openSearch(page);
+  await box.fill('Sint');
+  const options = page.getByRole('option');
+  await expect(options.nth(2)).toBeVisible();
+  await box.press('ArrowDown');
+  await box.press('ArrowDown');
+  const chosen = await options.nth(2).textContent();
+  release();
+  await expect(page.getByRole('option', { name: /Tintin/ })).toBeVisible();
+  await expect(page.getByRole('option', { selected: true })).toHaveText(chosen);
+});
