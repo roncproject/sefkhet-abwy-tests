@@ -671,3 +671,53 @@ test('the map credit links to OpenStreetMap\'s page for reporting a map issue', 
   await expect(report).toHaveAttribute('href', 'https://www.openstreetmap.org/fixthemap');
   await expect(report).toHaveAttribute('target', '_blank');
 });
+
+test('a failed load of the places is tried again by itself (#161)', async ({ page, stubNetwork }) => {
+  const { placesRequests } = await stubNetwork();
+  // The first request fails; the next go on to the stub.
+  let failed = 0;
+  await page.route('**/api/places?*', (route) => {
+    if (failed > 0) return route.fallback();
+    failed += 1;
+    return route.fulfill({ status: 503, body: '' });
+  });
+  await page.goto('/');
+  await waitForMap(page);
+
+  await expect.poll(() => placesRequests.length, { timeout: 10_000 }).toBeGreaterThan(0);
+  expect(failed).toBe(1);
+  await expect(page.getByText('The places here could not load')).toBeHidden();
+});
+
+test('when the places keep failing, the map says so and Try again loads them (#161)', async ({ page, stubNetwork }) => {
+  const { placesRequests } = await stubNetwork();
+  const failing = (route) => route.fulfill({ status: 503, body: '' });
+  await page.route('**/api/places?*', failing);
+  await page.goto('/');
+  await waitForMap(page);
+
+  // Three tries in about four seconds, then the notice.
+  const notice = page.getByText('The places here could not load');
+  await expect(notice).toBeVisible({ timeout: 15_000 });
+
+  await page.unroute('**/api/places?*', failing);
+  await page.getByRole('button', { name: 'Try again' }).click();
+  await expect.poll(() => placesRequests.length).toBeGreaterThan(0);
+  await expect(notice).toBeHidden();
+});
+
+test('a refusal such as the rate limit is not tried again (#161)', async ({ page, stubNetwork }) => {
+  await stubNetwork();
+  let refused = 0;
+  await page.route('**/api/places?*', (route) => {
+    refused += 1;
+    return route.fulfill({ status: 429, body: '' });
+  });
+  await page.goto('/');
+  await waitForMap(page);
+
+  await expect(page.getByText('The places here could not load')).toBeVisible();
+  const asked = refused;
+  // The first retry would come after 1 s: watch for 2 s that none does.
+  await holds(page, 2000, () => expect(refused).toBe(asked));
+});

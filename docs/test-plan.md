@@ -113,7 +113,7 @@ servers:
 ## 5. Test inventory
 
 The tests, grouped by what could go wrong. Every test is listed once.
-`npx playwright test --list` gives the count (111 tests in December 2026).
+`npx playwright test --list` gives the count (114 tests in December 2026).
 
 **Location and coverage**
 
@@ -142,6 +142,9 @@ The tests, grouped by what could go wrong. Every test is listed once.
 | Below street level, asks for counts in the visible area instead of monuments | `map` | The zoomed-out mode |
 | Tapping a count zooms in on it | `map` | Counts lead to the individual objects |
 | Says to zoom in when no counts are in view | `map` | The hint appears only when nothing is shown |
+| A failed load of the places is tried again by itself | `map` | One failed request does not leave the map empty (app #161) |
+| When the places keep failing, the map says so and Try again loads them | `map` | After three tries a notice with Try again; no stale markers from elsewhere (app #161) |
+| A refusal such as the rate limit is not tried again | `map` | Retries do not add to a rate limit (app #161) |
 | The mouse wheel zooms one whole level per step | `map` | Tiles stay sharp, with no correction after the zoom |
 | Quick wheel steps ask for the final zoom level, not for each step | `map` | No wasted database queries while zooming |
 | Zoom in and zoom out move the map | `map` | The controls work and each change reloads the places |
