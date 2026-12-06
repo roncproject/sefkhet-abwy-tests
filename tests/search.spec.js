@@ -307,6 +307,25 @@ test('a long list scrolls within the screen; the arrow keys keep the highlight i
   await expect(last).toBeInViewport();
 });
 
+test('a full list says more was found; a shorter one does not', async ({ page, stubNetwork }) => {
+  const objects = (n) => Array.from({ length: n }, (_, i) => ({ ...TINTIN, id: `bd-${i}`, name: `Tintin ${i + 1}`, names: undefined }));
+  const answer = { search: objects(20) };
+  await stubNetwork(answer);
+  // The stub reads the answer when asked, so it can change between searches.
+  await page.context().route('**/api/search?*', (route) => route.fulfill({ json: { results: answer.search, makers: [] } }));
+  await page.goto('/');
+  await waitForMap(page);
+
+  const box = await openSearch(page);
+  await box.fill('tintin');
+  await expect(page.getByRole('status')).toHaveText('More found — add a word to narrow it down');
+
+  answer.search = objects(19);
+  await box.fill('tintin wall');
+  await expect(page.getByRole('option', { name: /^Tintin 19/ })).toBeVisible();
+  await expect(page.getByText('More found')).toHaveCount(0);
+});
+
 test('a town that is not a municipality is found, with the municipality it is in (#166)', async ({ page, stubNetwork }) => {
   const { placesRequests } = await stubNetwork();
   await page.goto('/');
