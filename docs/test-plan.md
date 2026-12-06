@@ -113,7 +113,7 @@ servers:
 ## 5. Test inventory
 
 The tests, grouped by what could go wrong. Every test is listed once.
-`npx playwright test --list` gives the count (122 tests in December 2026).
+`npx playwright test --list` gives the count (131 tests in December 2026).
 
 **Location and coverage**
 
@@ -211,9 +211,14 @@ The tests, grouped by what could go wrong. Every test is listed once.
 | The search box finds Liège by its Dutch name and flies the map there | `search` | Other-language names find the official one (app #164); Enter picks; focus returns |
 | Brussels shows French and Dutch, and a click on a result flies there | `search` | Bilingual Brussels in the list; pointer choice |
 | Only a listed place can be chosen: Enter with no match does nothing | `search` | No free-text submit (the owner's security requirement) |
-| What is typed in the search box is never sent anywhere | `search` | Privacy: matching stays on the device |
+| What is typed goes only to our own search, and only from three letters | `search` | Privacy: places stay on the device; objects only to `/api/search` |
 | Arrow keys move through the results; Escape closes and returns to the magnifier | `search` | Keyboard and screen-reader use (ARIA combobox) |
 | Escape in the search box closes only the search, not the page behind it | `search` | One Escape, one thing closed |
+| "Tintin" finds the Tintin wall; choosing it flies there and opens its card | `search` | Objects in the same box (app #164 step 2) |
+| Quick typing asks once, after the last key; fewer than three letters never | `search` | Few requests: the pause and the minimum |
+| Places are still found when the object search fails | `search` | One half failing leaves the other |
+| Text with other characters is not searched for objects | `search` | Odd text never leaves the device |
+| /api/search refuses fewer than three letters, other characters, SQL characters, LIKE characters, more than 60 characters (5 tests) | `search` | The server's own checks, before any database |
 
 **Pages and navigation**
 

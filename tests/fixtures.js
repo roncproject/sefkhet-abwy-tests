@@ -287,14 +287,22 @@ export const test = base.extend({
    * `cells` is the /api/monument-counts answer (default: CELLS).
    * Like the server, /api/places keeps only the kinds in `kinds=` and the
    * groups of public art in `art=` when given.
+   * `search` is the /api/search answer's results (default: none); the texts
+   * asked for are in `searchRequests`.
    * Returns `placesRequests`, the parsed centre (lat/lon), visible box and
    * kinds (null for all) of every /api/places call, and `countsRequests`, the
    * parsed box, zoom and kinds of every count request.
    */
   stubNetwork: async ({ context }, use) => {
-    await use(async ({ geo = { available: false, source: 'ip' }, places = PLACES, cells = CELLS, tooMany = false } = {}) => {
+    await use(async ({ geo = { available: false, source: 'ip' }, places = PLACES, cells = CELLS, tooMany = false, search = [] } = {}) => {
       const placesRequests = [];
       const countsRequests = [];
+      const searchRequests = [];
+
+      await context.route('**/api/search?*', (route) => {
+        searchRequests.push(new URL(route.request().url()).searchParams.get('q'));
+        return route.fulfill({ json: { results: search } });
+      });
 
       await context.route('https://tile.openstreetmap.org/**', (route) =>
         route.fulfill({ contentType: 'image/png', body: TILE }));
@@ -326,7 +334,7 @@ export const test = base.extend({
         return route.fulfill({ json: { cells } });
       });
 
-      return { placesRequests, countsRequests };
+      return { placesRequests, countsRequests, searchRequests };
     });
   },
 });
