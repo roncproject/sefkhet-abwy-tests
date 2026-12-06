@@ -113,7 +113,7 @@ servers:
 ## 5. Test inventory
 
 The tests, grouped by what could go wrong. Every test is listed once.
-`npx playwright test --list` gives the count (134 tests in December 2026).
+`npx playwright test --list` gives the count (135 tests in December 2026).
 
 **Location and coverage**
 
@@ -177,6 +177,7 @@ The tests, grouped by what could go wrong. Every test is listed once.
 | Escape closes only the preview; the card stays | `map` | Escape in the dialog does not close the card too |
 | A preview that cannot be loaded says so and still links to the article | `map` | A failed summary leaves a way to the article, without a credit for text not shown |
 | Each Wikipedia link has its own Preview: French and Dutch in Brussels | `map` | Bilingual cards get a Preview per article; the French and the Dutch one each ask for their own article |
+| Each Wikipedia link and its Preview share one frame | `map` | Preview visibly belongs to its article (app #153); the official link stays outside |
 | The map follows the device position as it moves | `map` | While travelling the map moves along with the position (app #149) |
 | After a drag the map stops following; the location button starts it again | `map` | The visitor's own view is never pulled away; the button shows and restarts following |
 | A map rebuilt after the connection returns does not start following again after a drag | `map` | The visitor's choice survives a rebuild |
