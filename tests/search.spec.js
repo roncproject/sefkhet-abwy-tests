@@ -261,6 +261,20 @@ test('a maker is found by name; choosing them shows all their works (#168)', asy
   await expect.poll(() => [...placesRequests, ...countsRequests].some(holdsAll), { timeout: 15_000 }).toBe(true);
 });
 
+test('choosing a maker turns every kind on in the filter (#168)', async ({ page, stubNetwork }) => {
+  await stubNetwork({ makers: [METZ] });
+  await page.goto('/');
+  await waitForMap(page);
+  const publicArt = page.getByRole('group', { name: 'Show on the map' }).getByRole('button', { name: 'Public art', exact: true });
+  await publicArt.click();
+  await expect(publicArt).toHaveAttribute('aria-pressed', 'false');
+
+  const box = await openSearch(page);
+  await box.fill('metz');
+  await page.getByRole('option', { name: /^Loekie Metz/ }).click();
+  await expect(publicArt).toHaveAttribute('aria-pressed', 'true');
+});
+
 test('a work found by its maker names the maker (#168)', async ({ page, stubNetwork }) => {
   await stubNetwork({ search: [TINTIN] });
   await page.goto('/');
