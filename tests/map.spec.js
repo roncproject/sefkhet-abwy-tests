@@ -694,3 +694,19 @@ test('when the places keep failing, the map says so and Try again loads them (#1
   await expect.poll(() => placesRequests.length).toBeGreaterThan(0);
   await expect(notice).toBeHidden();
 });
+
+test('a refusal such as the rate limit is not tried again (#161)', async ({ page, stubNetwork }) => {
+  await stubNetwork();
+  let refused = 0;
+  await page.route('**/api/places?*', (route) => {
+    refused += 1;
+    return route.fulfill({ status: 429, body: '' });
+  });
+  await page.goto('/');
+  await waitForMap(page);
+
+  await expect(page.getByText('The places here could not load')).toBeVisible();
+  const asked = refused;
+  // The first retry would come after 1 s: watch for 2 s that none does.
+  await holds(page, 2000, () => expect(refused).toBe(asked));
+});
