@@ -153,6 +153,27 @@ export const BRUSSELS_ART = {
   latitude: DEVICE.latitude, longitude: DEVICE.longitude,
 };
 
+/**
+ * A comic-strip wall from the City of Brussels (app #31): French and Dutch
+ * titles, a link to its page on the route, credit CC0. Real work, moved onto
+ * the device position.
+ */
+export const COMIC_WALL = {
+  kind: 'artwork', source: 'brussels-city',
+  id: 'bd-apres-midi-place-bockstael', name: 'Après-midi place Bockstael', artists: 'Elodie Shanta', year: 2021,
+  type: 'fresque BD / stripmuur', url: 'https://www.parcoursbd.brussels/fresques/apres-midi-place-bockstael/', art: ['mural'],
+  names: [{ lang: 'fr', name: 'Après-midi place Bockstael' }, { lang: 'nl', name: 's Namiddags aan het Bockstaelplein' }],
+  latitude: DEVICE.latitude, longitude: DEVICE.longitude,
+};
+
+/** A work on the City of Brussels' Street Art route (app #31): credit CC BY 4.0. */
+export const STREET_ART = {
+  kind: 'artwork', source: 'brussels-street-art',
+  id: 'STA_000001', name: 'I just write my name', artists: 'L’Atlas', year: 2013, type: 'street art',
+  url: 'https://parcoursstreetart.brussels/oeuvres/latlas-place-sainte-catherine-44-1000-bruxelles/', art: ['mural'],
+  latitude: DEVICE.latitude, longitude: DEVICE.longitude,
+};
+
 export const WITTE_HUIS = {
   kind: 'monument', source: 'rce',
   id: '56779.00', number: 334003, name: 'Witte Huis', type: 'Handel en kantoor',
