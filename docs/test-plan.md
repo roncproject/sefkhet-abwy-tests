@@ -113,7 +113,7 @@ servers:
 ## 5. Test inventory
 
 The tests, grouped by what could go wrong. Every test is listed once.
-`npx playwright test --list` gives the count (139 tests in December 2026).
+`npx playwright test --list` gives the count (141 tests in December 2026).
 
 **Location and coverage**
 
@@ -177,6 +177,7 @@ The tests, grouped by what could go wrong. Every test is listed once.
 | Escape closes only the preview; the card stays | `map` | Escape in the dialog does not close the card too |
 | A preview that cannot be loaded says so and still links to the article | `map` | A failed summary leaves a way to the article, without a credit for text not shown |
 | Each Wikipedia link has its own Preview: French and Dutch in Brussels | `map` | Bilingual cards get a Preview per article; the French and the Dutch one each ask for their own article |
+| Each Wikipedia link and its Preview share one frame | `map` | Preview visibly belongs to its article (app #153); the official link stays outside |
 | An artwork names its artist and whom it is about, linked to their articles | `map` | People from Wikidata (app #151): a link and Preview per person; a maker without an article is not repeated |
 | A Walloon monument links its architect in French; a person without an article is plain text | `map` | The card's language order for people too; no link without an article |
 | The map follows the device position as it moves | `map` | While travelling the map moves along with the position (app #149) |
@@ -219,6 +220,7 @@ The tests, grouped by what could go wrong. Every test is listed once.
 | "Tintin" finds the Tintin wall; choosing it flies there and opens its card | `search` | Objects in the same box (app #164 step 2) |
 | Quick typing asks once, after the last key; fewer than three letters never | `search` | Few requests: the pause and the minimum |
 | Places are still found when the object search fails | `search` | One half failing leaves the other |
+| A long list scrolls within the screen; the arrow keys keep the highlight in view | `search` | On a phone-sized screen the list stays within the screen and scrolls; the arrow keys bring the last result into view (touch scrolling itself is checked by hand) |
 | A maker is found by name; choosing them shows all their works | `search` | Makers in the same box (app #168); the map fits their works |
 | Choosing a maker turns every kind on in the filter | `search` | A maker's works are never hidden by the filter (app #168) |
 | A work found by its maker names the maker | `search` | Why a work matched: "mural by Hergé" (app #168) |
