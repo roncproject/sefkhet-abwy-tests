@@ -113,7 +113,7 @@ servers:
 ## 5. Test inventory
 
 The tests, grouped by what could go wrong. Every test is listed once.
-`npx playwright test --list` gives the count (114 tests in December 2026).
+`npx playwright test --list` gives the count (116 tests in December 2026).
 
 **Location and coverage**
 
@@ -160,6 +160,8 @@ The tests, grouped by what could go wrong. Every test is listed once.
 | Clicking a monument opens its card with a link to the register | `map` | Hit testing, the card and its link; Escape closes it |
 | Clicking a public artwork opens its card with artist, year and a Wikidata link | `map` | The artwork card |
 | A Brussels artwork shows its title in French and Dutch side by side | `map` | Public art in Brussels (app #31): bilingual, equal, with `lang` |
+| A Brussels comic-strip wall shows French and Dutch, links to the route and credits the City (CC0) | `map` | The City of Brussels sets (app #31): own link and credit, no Wikidata link |
+| A work on the Brussels Street Art route links to its page and credits the City under CC BY 4.0 | `map` | The CC BY credit the licence asks for |
 | Clicking a Brussels monument shows French and Dutch side by side and equal, with the decree | `map` | Bilingual Brussels, French first; protection and decree link |
 | A monument with a Wikipedia article links to it, in Dutch | `map` | The Wikipedia link and its language order; none where no article is known |
 | Clicking a Flemish monument opens its card with a link to the Flemish inventory | `map` | The Flemish card |

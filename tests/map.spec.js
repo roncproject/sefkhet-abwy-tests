@@ -8,7 +8,7 @@
  * catch swapped latitude and longitude. The first stubbed monument sits at the
  * device position, which is the centre of the map, so a click there hits it.
  */
-import { test, expect, waitForMap, holds, pause, DEVICE, PLACES, ARTWORK, BRUSSELS, ANTWERP, WALLONIA, LUXEMBOURG, MUNICIPAL, WITTE_HUIS, POEM, BRUSSELS_INVENTORY, ANTWERP_INVENTORY, BRUSSELS_ART } from './fixtures.js';
+import { test, expect, waitForMap, holds, pause, DEVICE, PLACES, ARTWORK, BRUSSELS, ANTWERP, WALLONIA, LUXEMBOURG, MUNICIPAL, WITTE_HUIS, POEM, BRUSSELS_INVENTORY, ANTWERP_INVENTORY, BRUSSELS_ART, COMIC_WALL, STREET_ART } from './fixtures.js';
 
 async function mapCentre(page) {
   const box = await page.getByRole('application', { name: 'Map centred on your location' }).boundingBox();
@@ -187,6 +187,25 @@ test('a Brussels artwork shows its title in French and Dutch side by side', asyn
   await expect(card.locator('h2:lang(nl)')).toHaveText(nl.name);
   await expect(card).toContainText(`${BRUSSELS_ART.artists} · ${BRUSSELS_ART.year}`);
   await expect(card.getByRole('link', { name: `Wikidata ${BRUSSELS_ART.id}` })).toHaveAttribute('href', BRUSSELS_ART.url);
+});
+
+// The City of Brussels' own public art (app #31, step 2): its route pages and credit.
+test('a Brussels comic-strip wall shows French and Dutch, links to the route and credits the City (CC0)', async ({ page, stubNetwork }) => {
+  const card = await openCard(page, stubNetwork, COMIC_WALL, `Artwork: ${COMIC_WALL.name}`);
+  const [fr, nl] = COMIC_WALL.names;
+  await expect(card.locator('h2:lang(fr)')).toHaveText(fr.name);
+  await expect(card.locator('h2:lang(nl)')).toHaveText(nl.name);
+  await expect(card).toContainText(`${COMIC_WALL.artists} · ${COMIC_WALL.year}`);
+  await expect(card.getByRole('link', { name: 'Parcours BD' })).toHaveAttribute('href', COMIC_WALL.url);
+  await expect(card).toContainText('Ville de Bruxelles / Stad Brussel (CC0)');
+  await expect(card.getByRole('link', { name: /Wikidata/ })).toHaveCount(0);
+});
+
+test('a work on the Brussels Street Art route links to its page and credits the City under CC BY 4.0', async ({ page, stubNetwork }) => {
+  const card = await openCard(page, stubNetwork, STREET_ART, `Artwork: ${STREET_ART.name}`);
+  await expect(card.getByRole('heading')).toHaveText(STREET_ART.name);
+  await expect(card.getByRole('link', { name: 'Parcours Street Art' })).toHaveAttribute('href', STREET_ART.url);
+  await expect(card).toContainText('Ville de Bruxelles / Stad Brussel, Parcours Street Art (CC BY 4.0)');
 });
 
 test('clicking a Brussels monument shows French and Dutch side by side and equal, with the decree', async ({ page, stubNetwork }) => {
