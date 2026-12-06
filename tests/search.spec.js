@@ -235,3 +235,18 @@ test('objects arriving later do not move the highlighted place', async ({ page, 
   await expect(page.getByRole('option', { name: /Tintin/ })).toBeVisible();
   await expect(page.getByRole('option', { selected: true })).toHaveText(chosen);
 });
+
+test('a town that is not a municipality is found, with the municipality it is in (#166)', async ({ page, stubNetwork }) => {
+  const { placesRequests } = await stubNetwork();
+  await page.goto('/');
+  await waitForMap(page);
+
+  const box = await openSearch(page);
+  await box.fill('Arnemuiden');
+  const option = page.getByRole('option', { name: /^Arnemuiden/ });
+  await expect(option).toContainText('place in Middelburg, Netherlands');
+  await option.click();
+  // Zoom 14 is street level: the map asks for the places around Arnemuiden.
+  const arnemuiden = { latitude: 51.5132, longitude: 3.6906 };
+  await expect.poll(() => placesRequests.some((r) => inBox(r, arnemuiden)), { timeout: 15_000 }).toBe(true);
+});
