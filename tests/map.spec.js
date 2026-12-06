@@ -343,6 +343,41 @@ test('each Wikipedia link has its own Preview: French and Dutch in Brussels', as
   }
 });
 
+// The people Wikidata says a place was made by or is about (app #151).
+const ZADKINE = { q: 'Q312747', role: 'creator', names: { nl: 'Ossip Zadkine', fr: 'Ossip Zadkine' },
+  wikipedia: { nl: 'Ossip Zadkine', fr: 'Ossip Zadkine' } };
+const FORTUYN = { q: 'Q213848', role: 'about', names: { nl: 'Pim Fortuyn', en: 'Pim Fortuyn' }, wikipedia: { nl: 'Pim Fortuyn' } };
+const NO_ARTICLE = { q: 'Q99999999', role: 'creator', names: { nl: 'Jan Zonder Artikel' } };
+
+test('an artwork names its artist and whom it is about, linked to their articles (#151)', async ({ page, stubNetwork }) => {
+  const asked = await stubSummary(page);
+  const card = await openCard(page, stubNetwork, { ...ARTWORK, people: [ZADKINE, NO_ARTICLE, FORTUYN] }, `Artwork: ${ARTWORK.name}`);
+  await expect(card.getByText('Artist:')).toBeVisible();
+  await expect(card.getByRole('link', { name: 'Ossip Zadkine ↗' }))
+    .toHaveAttribute('href', 'https://nl.wikipedia.org/wiki/Ossip_Zadkine');
+  await expect(card.getByRole('link', { name: 'Pim Fortuyn ↗' }))
+    .toHaveAttribute('href', 'https://nl.wikipedia.org/wiki/Pim_Fortuyn');
+  await expect(card).toContainText('About: Pim Fortuyn');
+  // A maker without an article is not repeated: the card names its makers already.
+  await expect(card).not.toContainText('Jan Zonder Artikel');
+
+  await card.getByRole('button', { name: 'Preview the Wikipedia article about Pim Fortuyn' }).click();
+  await expect(page.getByRole('dialog')).toBeVisible();
+  await expect.poll(() => asked.at(-1)).toEqual({ lang: 'nl', title: 'Pim Fortuyn' });
+});
+
+test('a Walloon monument links its architect in French; a person without an article is plain text (#151)', async ({ page, stubNetwork }) => {
+  const horta = { q: 'Q312739', role: 'architect', names: { nl: 'Victor Horta', fr: 'Victor Horta' },
+    wikipedia: { nl: 'Victor Horta', fr: 'Victor Horta' } };
+  const about = { q: 'Q99999998', role: 'about', names: { fr: 'Jeanne Sans Article' } };
+  const card = await openCard(page, stubNetwork, { ...WALLONIA, people: [horta, about] }, `Monument: ${WALLONIA.name}`);
+  await expect(card).toContainText('Architect: Victor Horta');
+  await expect(card.getByRole('link', { name: 'Victor Horta ↗' }))
+    .toHaveAttribute('href', 'https://fr.wikipedia.org/wiki/Victor_Horta');
+  await expect(card).toContainText('About: Jeanne Sans Article');
+  await expect(card.getByRole('link', { name: /Jeanne Sans Article/ })).toHaveCount(0);
+});
+
 test('clicking a Flemish monument opens its card with a link to the Flemish inventory', async ({ page, stubNetwork }) => {
   const card = await openCard(page, stubNetwork, ANTWERP, `Monument: ${ANTWERP.name}`);
   await expect(card).toContainText('Monument · protected since 1978');
