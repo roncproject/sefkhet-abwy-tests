@@ -113,7 +113,7 @@ servers:
 ## 5. Test inventory
 
 The tests, grouped by what could go wrong. Every test is listed once.
-`npx playwright test --list` gives the count (121 tests in December 2026).
+`npx playwright test --list` gives the count (122 tests in December 2026).
 
 **Location and coverage**
 
@@ -213,6 +213,7 @@ The tests, grouped by what could go wrong. Every test is listed once.
 | Only a listed place can be chosen: Enter with no match does nothing | `search` | No free-text submit (the owner's security requirement) |
 | What is typed in the search box is never sent anywhere | `search` | Privacy: matching stays on the device |
 | Arrow keys move through the results; Escape closes and returns to the magnifier | `search` | Keyboard and screen-reader use (ARIA combobox) |
+| Escape in the search box closes only the search, not the page behind it | `search` | One Escape, one thing closed |
 
 **Pages and navigation**
 

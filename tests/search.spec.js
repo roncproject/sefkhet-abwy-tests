@@ -103,3 +103,17 @@ test('arrow keys move through the results; Escape closes and returns to the magn
   await expect(box).toBeHidden();
   await expect(page.getByRole('button', { name: 'Search for a place' })).toBeFocused();
 });
+
+test('Escape in the search box closes only the search, not the page behind it', async ({ page, stubNetwork }) => {
+  await stubNetwork();
+  await page.goto('/about');
+  await waitForMap(page);
+  const panel = page.getByRole('heading', { name: 'About', level: 1 });
+  await expect(panel).toBeVisible();
+
+  const box = await openSearch(page);
+  await box.fill('Lu');
+  await box.press('Escape');
+  await expect(box).toBeHidden();
+  await expect(panel).toBeVisible();
+});
