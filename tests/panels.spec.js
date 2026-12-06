@@ -131,7 +131,9 @@ test('Legal credits every data source with its licence', async ({ page }) => {
   await expect(legal).toContainText('No other descriptions, no poems and no photos are copied');
   // Not presented as official, as the Flemish licence asks; the boundary used for Rotterdam's art is credited.
   await expect(legal).toContainText('It is not affiliated with, or endorsed by');
-  await expect(legal.getByRole('link', { name: 'Kadaster' })).toBeVisible();
+  // Kadaster twice: the boundary for Rotterdam's art, and the BAG's towns and villages (app #166).
+  await expect(legal.getByRole('link', { name: 'Kadaster' })).toHaveCount(2);
+  await expect(legal).toContainText('Basisregistratie Adressen en Gebouwen');
   // The map software and the list of licences.
   await expect(legal.getByRole('link', { name: 'MapLibre GL JS' })).toBeVisible();
   await expect(legal.getByRole('link', { name: 'this list' })).toHaveAttribute('href', '/licenses/third-party.txt');

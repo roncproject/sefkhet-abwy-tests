@@ -247,6 +247,6 @@ test('a town that is not a municipality is found, with the municipality it is in
   await expect(option).toContainText('place in Middelburg, Netherlands');
   await option.click();
   // Zoom 14 is street level: the map asks for the places around Arnemuiden.
-  const arnemuiden = { latitude: 51.5, longitude: 3.6667 };
+  const arnemuiden = { latitude: 51.5132, longitude: 3.6906 };
   await expect.poll(() => placesRequests.some((r) => inBox(r, arnemuiden)), { timeout: 15_000 }).toBe(true);
 });
