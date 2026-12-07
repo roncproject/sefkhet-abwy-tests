@@ -351,6 +351,11 @@ test('coordinates as typed give a point; choosing it flies there and shows its c
   await waitForMap(page);
 
   const box = await openSearch(page);
+  // Half typed, the latitude alone stays on the device too, however long the pause.
+  await box.fill('51.9244');
+  await expect(page.getByRole('status')).toHaveText('Coordinates: type both, latitude first (51.92444, 4.47779)');
+  await holds(page, 800, () => expect(searchRequests).toEqual([]));
+
   await box.fill('51.92443649828698, 4.477787437525928');
   const option = page.getByRole('option', { name: /^51\.92444° N, 4\.47779° E/ });
   await expect(option).toContainText('a point on the map');
