@@ -340,3 +340,70 @@ test('a town that is not a municipality is found, with the municipality it is in
   const arnemuiden = { latitude: 51.5132, longitude: 3.6906 };
   await expect.poll(() => placesRequests.some((r) => inBox(r, arnemuiden)), { timeout: 15_000 }).toBe(true);
 });
+
+// ── Coordinates (app #176): read on the device, never sent ──────────────────
+
+const NEAR = 1e-4;   // the map's centre as it asks for places, rounded
+
+test('coordinates as typed give a point; choosing it flies there and shows its card', async ({ page, stubNetwork }) => {
+  const { placesRequests, searchRequests } = await stubNetwork();
+  await page.goto('/');
+  await waitForMap(page);
+
+  const box = await openSearch(page);
+  await box.fill('51.92443649828698, 4.477787437525928');
+  const option = page.getByRole('option', { name: /^51\.92444° N, 4\.47779° E/ });
+  await expect(option).toContainText('a point on the map');
+  await expect(page.getByRole('option')).toHaveCount(1);
+  await box.press('Enter');
+
+  const card = page.getByRole('region', { name: 'Point: 51.92444° N, 4.47779° E' });
+  await expect(card).toBeVisible();
+  await expect(card).toContainText('51.924436, 4.477787');
+  // Street level at the point: the map asks for the places around it.
+  await expect.poll(() => placesRequests.some((r) => Math.abs(r.lat - 51.924436) < NEAR && Math.abs(r.lon - 4.477787) < NEAR),
+    { timeout: 15_000 }).toBe(true);
+  // Coordinates are never sent to our search.
+  expect(searchRequests).toEqual([]);
+
+  await card.getByRole('button', { name: 'Close' }).click();
+  await expect(card).toBeHidden();
+});
+
+test('coordinates in degrees, minutes and seconds, with compass letters, are read too', async ({ page, stubNetwork }) => {
+  await stubNetwork();
+  await page.goto('/');
+  await waitForMap(page);
+
+  const box = await openSearch(page);
+  // As Google Maps writes them.
+  await box.fill('51°55\'28.3"N 4°28\'40.1"E');
+  await expect(page.getByRole('option', { name: /^51\.92453° N, 4\.47781° E/ })).toBeVisible();
+  // Longitude first is fine when the letters say which is which.
+  await box.fill('4.4778 E 51.9244 N');
+  await expect(page.getByRole('option', { name: /^51\.92440° N, 4\.47780° E/ })).toBeVisible();
+  // Escape closes the point's card too.
+  await box.press('Enter');
+  const card = page.getByRole('region', { name: /^Point: 51\.92440° N/ });
+  await expect(card).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(card).toBeHidden();
+});
+
+test('a point outside the map, or not on Earth, says so and offers nothing', async ({ page, stubNetwork }) => {
+  const { searchRequests } = await stubNetwork();
+  await page.goto('/');
+  await waitForMap(page);
+
+  const box = await openSearch(page);
+  await box.fill('48.8566, 2.3522');   // Paris
+  await expect(page.getByRole('status')).toContainText('That point lies outside the map (latitude first).');
+  await expect(page.getByRole('option')).toHaveCount(0);
+
+  await box.fill('95.1, 200.2');
+  await expect(page.getByRole('status')).toContainText('Not a point on Earth');
+  await expect(page.getByRole('option')).toHaveCount(0);
+  await box.press('Enter');
+  await expect(box).toBeVisible();
+  expect(searchRequests).toEqual([]);
+});
