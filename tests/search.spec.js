@@ -379,6 +379,9 @@ test('coordinates in degrees, minutes and seconds, with compass letters, are rea
   // As Google Maps writes them.
   await box.fill('51°55\'28.3"N 4°28\'40.1"E');
   await expect(page.getByRole('option', { name: /^51\.92453° N, 4\.47781° E/ })).toBeVisible();
+  // Degrees without letters: the first is the latitude.
+  await box.fill('51.9244°, 4.4778°');
+  await expect(page.getByRole('option', { name: /^51\.92440° N, 4\.47780° E/ })).toBeVisible();
   // Longitude first is fine when the letters say which is which.
   await box.fill('4.4778 E 51.9244 N');
   await expect(page.getByRole('option', { name: /^51\.92440° N, 4\.47780° E/ })).toBeVisible();
