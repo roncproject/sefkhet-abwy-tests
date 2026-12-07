@@ -113,7 +113,7 @@ servers:
 ## 5. Test inventory
 
 The tests, grouped by what could go wrong. Every test is listed once.
-`npx playwright test --list` gives the count (141 tests in December 2026).
+`npx playwright test --list` gives the count (142 tests in December 2026).
 
 **Location and coverage**
 
@@ -221,6 +221,7 @@ The tests, grouped by what could go wrong. Every test is listed once.
 | Quick typing asks once, after the last key; fewer than three letters never | `search` | Few requests: the pause and the minimum |
 | Places are still found when the object search fails | `search` | One half failing leaves the other |
 | A long list scrolls within the screen; the arrow keys keep the highlight in view | `search` | On a phone-sized screen the list stays within the screen and scrolls; the arrow keys bring the last result into view (touch scrolling itself is checked by hand) |
+| A full list says more was found; a shorter one does not | `search` | No paging (the data cannot be pulled), so a full list asks for another word (app #175) |
 | A maker is found by name; choosing them shows all their works | `search` | Makers in the same box (app #168); the map fits their works |
 | Choosing a maker turns every kind on in the filter | `search` | A maker's works are never hidden by the filter (app #168) |
 | A work found by its maker names the maker | `search` | Why a work matched: "mural by Hergé" (app #168) |
