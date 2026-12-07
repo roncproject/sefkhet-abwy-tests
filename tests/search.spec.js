@@ -355,6 +355,10 @@ test('coordinates as typed give a point; choosing it flies there and shows its c
   await box.fill('51.9244');
   await expect(page.getByRole('status')).toHaveText('Coordinates: type both, latitude first (51.92444, 4.47779)');
   await holds(page, 800, () => expect(searchRequests).toEqual([]));
+  // Degrees and minutes before their marks are typed: whole numbers apart.
+  await box.fill('51 55');
+  await expect(page.getByRole('status')).toHaveText('Coordinates: type both, latitude first (51.92444, 4.47779)');
+  await holds(page, 800, () => expect(searchRequests).toEqual([]));
 
   await box.fill('51.92443649828698, 4.477787437525928');
   const option = page.getByRole('option', { name: /^51\.92444° N, 4\.47779° E/ });
