@@ -95,6 +95,10 @@ test('the label of an inventoried building says so, in French and Dutch', async 
   }).toPass({ timeout: 15_000 });
   await expect(label.locator('.map-label-name')).toHaveText(BRUSSELS_INVENTORY.names.map((v) => v.name));
   await expect(label.locator('.map-label-kind')).toHaveText('Inventoried building · Brussels');
+  // Each language's address, French first, as the source gives them (#155).
+  await expect(label.locator('.map-label-detail').nth(0)).toHaveText('Rue de la Madeleine 63, 1000 Bruxelles Pentagone');
+  await expect(label.locator('.map-label-detail').nth(1)).toHaveText('Magdalenasteenweg 63, 1000 Brussel Vijfhoek');
+  await expect(label.locator('.map-label-detail').nth(2)).toHaveText('in the inventory since 2024');
 });
 
 test('a Brussels artwork label shows its French and Dutch title', async ({ page, stubNetwork }) => {
@@ -187,4 +191,15 @@ test("an artwork's label names who it shows and what its card holds (#155)", asy
   };
   const label = await restOn(page, await openMap(page, stubNetwork, [statue]));
   await expect(label.locator('.map-label-detail')).toHaveText(['About: Desiderius Erasmus', 'On the card: Wikipedia, BKOR']);
+});
+
+test('a tall label near the top of the map opens below the marker, its name in view (#155)', async ({ page, stubNetwork }) => {
+  // A low window: the marker at the centre is too close to the top for this label to fit above.
+  await page.setViewportSize({ width: 800, height: 240 });
+  const place = { ...ANTWERP, wikipedia: { nl: 'Huis Guiette' } };
+  const label = await restOn(page, await openMap(page, stubNetwork, [place]));
+  const map = await page.getByRole('application', { name: /^Map centred on your location/ }).boundingBox();
+  const box = await label.boundingBox();
+  expect(box.y).toBeGreaterThanOrEqual(map.y);
+  await expect(label).toHaveClass(/map-label-below/);
 });
