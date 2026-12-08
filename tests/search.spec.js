@@ -286,11 +286,11 @@ test('a work found by its maker names the maker (#168)', async ({ page, stubNetw
 });
 
 test('a work found by the person it shows names that person (#168 step 2)', async ({ page, stubNetwork }) => {
-  // As the server answers it: the person from Wikidata in links.people, in every spelling stored.
+  // As /api/search answers it: the people from Wikidata's links.people as `people`, every spelling stored.
   const statue = {
     kind: 'monument', source: 'rce', id: '524327', number: 524327, name: 'Standbeeld', place: 'Rotterdam',
     latitude: 51.9212, longitude: 4.4842,
-    links: { wikidata: 'Q2246329', people: [{ q: 'Q5689', role: 'about', name: 'Desiderius Erasmus', names: { fr: 'Érasme' } }] },
+    people: [{ q: 'Q5689', role: 'about', name: 'Desiderius Erasmus', names: { fr: 'Érasme' } }],
   };
   const { searchRequests } = await stubNetwork({ search: [statue] });
   await page.goto('/');
