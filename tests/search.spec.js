@@ -384,6 +384,20 @@ test('a hamlet is found, with the municipality it is in (#166 step 2)', async ({
     .toBe(true);
 });
 
+test('two hamlets of one name in one municipality are told apart', async ({ page, stubNetwork }) => {
+  await stubNetwork();
+  await page.goto('/');
+  await waitForMap(page);
+
+  const box = await openSearch(page);
+  await box.fill('Boschdorp');
+  await expect(page.getByRole('option', { name: /^Boschdorp/ })).toHaveCount(2);
+  await expect(page.getByRole('option', { name: /^Boschdorp/ }).filter({ hasText: 'hamlet near Zuiddorpe, in Terneuzen' }))
+    .toHaveCount(1);
+  await expect(page.getByRole('option', { name: /^Boschdorp/ }).filter({ hasText: 'hamlet near Koewacht, in Terneuzen' }))
+    .toHaveCount(1);
+});
+
 // ── Coordinates (app #176): read on the device, never sent ──────────────────
 
 const NEAR = 1e-4;   // the map's centre as it asks for places, rounded
