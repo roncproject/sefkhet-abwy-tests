@@ -33,6 +33,8 @@ test('resting the mouse on a monument shows its name; moving off hides it', asyn
   }).toPass({ timeout: 15_000 });
   await expect(label).toContainText(PLACES[0].name);
   await expect(label).toContainText(`Rijksmonument · ${PLACES[0].type}`);
+  // More than the name (#155): where it is.
+  await expect(label.locator('.map-label-detail')).toHaveText([`${PLACES[0].address}, ${PLACES[0].place}`]);
   await expect(label).toHaveAttribute('aria-hidden', 'true');
 
   await page.mouse.move(x + 120, y + 120);
@@ -156,4 +158,33 @@ test('a Flemish label names the municipality', async ({ page, stubNetwork }) => 
   }).toPass({ timeout: 15_000 });
   await expect(label.locator('.map-label-name')).toHaveText(ghent.name);
   await expect(label.locator('.map-label-kind')).toHaveText('Monument · Gent');
+});
+
+/** Rests the mouse on the marker at the map centre until its label shows. */
+async function restOn(page, { x, y }) {
+  const label = page.locator('.map-label');
+  await expect(async () => {
+    await page.mouse.move(x + 60, y + 60);
+    await page.mouse.move(x, y);
+    await expect(label).toBeVisible({ timeout: 1_500 });
+  }).toPass({ timeout: 15_000 });
+  return label;
+}
+
+test("a monument's label also says where it is, since when it is protected and what its card holds (#155)", async ({ page, stubNetwork }) => {
+  const place = { ...ANTWERP, wikipedia: { nl: 'Huis Guiette' } };
+  const label = await restOn(page, await openMap(page, stubNetwork, [place]));
+  await expect(label.locator('.map-label-kind')).toHaveText('Monument · Antwerpen');
+  // The place is in the kind line already, so only the address; no links in the box.
+  await expect(label.locator('.map-label-detail')).toHaveText(['Populierenlaan 32', 'protected since 1978', 'On the card: Wikipedia']);
+  await expect(label.locator('a')).toHaveCount(0);
+});
+
+test("an artwork's label names who it shows and what its card holds (#155)", async ({ page, stubNetwork }) => {
+  const statue = {
+    ...ARTWORK, bkor: 'https://www.bkor.nl/beeld/erasmus/',
+    people: [{ q: 'Q5689', role: 'about', name: 'Desiderius Erasmus', wikipedia: { nl: 'Desiderius Erasmus' } }],
+  };
+  const label = await restOn(page, await openMap(page, stubNetwork, [statue]));
+  await expect(label.locator('.map-label-detail')).toHaveText(['About: Desiderius Erasmus', 'On the card: Wikipedia, BKOR']);
 });
