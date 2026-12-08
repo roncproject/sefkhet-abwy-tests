@@ -283,6 +283,9 @@ test('a work found by its maker names the maker (#168)', async ({ page, stubNetw
   const box = await openSearch(page);
   await box.fill('herge');
   await expect(page.getByRole('option', { name: /Les Aventures de Tintin/ })).toContainText('mural by Hergé');
+  // One word in the name, the other in the maker's.
+  await box.fill('tintin herge');
+  await expect(page.getByRole('option', { name: /Les Aventures de Tintin/ })).toContainText('mural by Hergé');
 });
 
 test('a work found by the person it shows names that person (#168 step 2)', async ({ page, stubNetwork }) => {
@@ -300,6 +303,9 @@ test('a work found by the person it shows names that person (#168 step 2)', asyn
   await box.fill('erasme');
   await expect(page.getByRole('option', { name: /^Standbeeld/ })).toContainText('monument about Desiderius Erasmus, Rotterdam');
   expect(searchRequests).toContain('erasme');
+  // One word in the name, the other in the person's: the person is still named.
+  await box.fill('standbeeld desiderius');
+  await expect(page.getByRole('option', { name: /^Standbeeld/ })).toContainText('monument about Desiderius Erasmus, Rotterdam');
   // Found by its own name, the line says nothing about the person.
   await box.fill('standbeeld');
   await expect(page.getByRole('option', { name: /^Standbeeld/ })).toContainText('monument, Rotterdam');
