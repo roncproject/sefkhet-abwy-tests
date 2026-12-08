@@ -283,6 +283,33 @@ test('a work found by its maker names the maker (#168)', async ({ page, stubNetw
   const box = await openSearch(page);
   await box.fill('herge');
   await expect(page.getByRole('option', { name: /Les Aventures de Tintin/ })).toContainText('mural by Hergé');
+  // One word in the name, the other in the maker's.
+  await box.fill('tintin herge');
+  await expect(page.getByRole('option', { name: /Les Aventures de Tintin/ })).toContainText('mural by Hergé');
+});
+
+test('a work found by the person it shows names that person (#168 step 2)', async ({ page, stubNetwork }) => {
+  // As /api/search answers it: the people from Wikidata's links.people as `people`, every spelling stored.
+  const statue = {
+    kind: 'monument', source: 'rce', id: '524327', number: 524327, name: 'Standbeeld', place: 'Rotterdam',
+    latitude: 51.9212, longitude: 4.4842,
+    people: [{ q: 'Q5689', role: 'about', name: 'Desiderius Erasmus', names: { fr: 'Érasme' } }],
+  };
+  const { searchRequests } = await stubNetwork({ search: [statue] });
+  await page.goto('/');
+  await waitForMap(page);
+
+  const box = await openSearch(page);
+  await box.fill('erasme');
+  await expect(page.getByRole('option', { name: /^Standbeeld/ })).toContainText('monument about Desiderius Erasmus, Rotterdam');
+  expect(searchRequests).toContain('erasme');
+  // One word in the name, the other in the person's: the person is still named.
+  await box.fill('standbeeld desiderius');
+  await expect(page.getByRole('option', { name: /^Standbeeld/ })).toContainText('monument about Desiderius Erasmus, Rotterdam');
+  // Found by its own name, the line says nothing about the person.
+  await box.fill('standbeeld');
+  await expect(page.getByRole('option', { name: /^Standbeeld/ })).toContainText('monument, Rotterdam');
+  await expect(page.getByRole('option', { name: /^Standbeeld/ })).not.toContainText('Erasmus');
 });
 
 test('a long list scrolls within the screen; the arrow keys keep the highlight in view', async ({ page, stubNetwork }) => {
