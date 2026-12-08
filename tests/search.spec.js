@@ -368,6 +368,22 @@ test('a town that is not a municipality is found, with the municipality it is in
   await expect.poll(() => placesRequests.some((r) => inBox(r, arnemuiden)), { timeout: 15_000 }).toBe(true);
 });
 
+test('a hamlet is found, with the municipality it is in (#166 step 2)', async ({ page, stubNetwork }) => {
+  const { placesRequests } = await stubNetwork();
+  await page.goto('/');
+  await waitForMap(page);
+
+  const box = await openSearch(page);
+  await box.fill('Brigdamme');
+  const option = page.getByRole('option', { name: /^Brigdamme/ });
+  await expect(option).toContainText('hamlet in Middelburg, Netherlands');
+  await option.click();
+  // A hamlet is small: the map goes in closer than for a town, and asks for the places around it.
+  const brigdamme = { latitude: 51.5158, longitude: 3.6056 };
+  await expect.poll(() => placesRequests.some((r) => inBox(r, brigdamme) && r.east - r.west < 0.08), { timeout: 15_000 })
+    .toBe(true);
+});
+
 // ── Coordinates (app #176): read on the device, never sent ──────────────────
 
 const NEAR = 1e-4;   // the map's centre as it asks for places, rounded
