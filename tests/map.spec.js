@@ -471,17 +471,17 @@ test('a Dutch municipal monument shows its protection, address, Wikidata and Wik
   await expect(card).toContainText('Source: Wikidata (CC0)');
 });
 
-/** The device fix (accuracy 20 m) opens at zoom 17; four steps out is zoom 13, below street level. */
+/** The device fix (accuracy 20 m) opens at zoom 17; five steps out is zoom 12, below street level (places from 13). */
 async function zoomOutBelowStreetLevel(page, { placesRequests, countsRequests }) {
   // Street level: each step asks for the larger area once the zoom has settled.
   await expect.poll(() => placesRequests.length).toBeGreaterThan(0);
-  for (let i = 0; i < 3; i++) {
+  for (let i = 0; i < 4; i++) {
     const seen = placesRequests.length;
     await page.getByRole('button', { name: 'Zoom out' }).click();
     await expect.poll(() => placesRequests.length).toBeGreaterThan(seen);
   }
   await page.getByRole('button', { name: 'Zoom out' }).click();
-  await expect.poll(() => countsRequests.at(-1)?.zoom).toBe(13);
+  await expect.poll(() => countsRequests.at(-1)?.zoom).toBe(12);
 }
 
 test('below street level, asks for counts in the visible area instead of monuments', async ({ page, stubNetwork }) => {
@@ -492,7 +492,7 @@ test('below street level, asks for counts in the visible area instead of monumen
   expect(countsRequests).toEqual([]);
 
   await zoomOutBelowStreetLevel(page, { placesRequests, countsRequests });
-  await expect.poll(() => countsRequests.at(-1)?.zoom).toBe(13);
+  await expect.poll(() => countsRequests.at(-1)?.zoom).toBe(12);
   const { west, south, east, north } = countsRequests.at(-1);
   expect(west).toBeLessThan(DEVICE.longitude);
   expect(east).toBeGreaterThan(DEVICE.longitude);
@@ -513,9 +513,9 @@ test('tapping a count zooms in on it', async ({ page, stubNetwork }) => {
   await page.goto('/');
   await waitForMap(page);
   await zoomOutBelowStreetLevel(page, { placesRequests, countsRequests });
-  await expect.poll(() => countsRequests.at(-1)?.zoom).toBe(13);
+  await expect.poll(() => countsRequests.at(-1)?.zoom).toBe(12);
 
-  // The first count sits at the map centre. Two levels in is zoom 15, street
+  // The first count sits at the map centre. Two levels in is zoom 14, street
   // level, so the map asks for the individual monuments again.
   const before = placesRequests.length;
   const { x, y } = await mapCentre(page);

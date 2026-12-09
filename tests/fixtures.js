@@ -290,7 +290,8 @@ export const test = base.extend({
    * [...], ... } }. Without it they are not found, and the map shows the grid
    * counts instead, as a layer without areas does; tests that read the view
    * from the count requests rely on that.
-   * Like the server, /api/places keeps only the kinds in `kinds=` and the
+   * Like the server, /api/places keeps only the kinds in `kinds=`, the monuments in
+   * `monuments=` (national or municipal) and the
    * groups of public art in `art=` when given.
    * `search` is the /api/search answer's results and `makers` its makers
    * (default: none of either); the texts asked for are in `searchRequests`.
@@ -323,12 +324,14 @@ export const test = base.extend({
         placesRequests.push({
           lat: read('lat'), lon: read('lon'),
           west: read('west'), south: read('south'), east: read('east'), north: read('north'),
-          kinds: url.searchParams.get('kinds'), art: url.searchParams.get('art'),
+          kinds: url.searchParams.get('kinds'), art: url.searchParams.get('art'), monuments: url.searchParams.get('monuments'),
         });
         const kinds = url.searchParams.get('kinds')?.split(',');
         const art = url.searchParams.get('art')?.split(',');
+        const monuments = url.searchParams.get('monuments');
         const shown = places.filter((p) => (!kinds || kinds.includes(p.kind))
-          && (!art || p.kind !== 'artwork' || (p.art ?? ['other']).some((t) => art.includes(t))));
+          && (!art || p.kind !== 'artwork' || (p.art ?? ['other']).some((t) => art.includes(t)))
+          && (!monuments || p.kind !== 'monument' || (p.source === 'wikidata-gm') === (monuments === 'municipal')));
         return route.fulfill({ json: tooMany ? { places: [], tooMany: true } : { places: shown } });
       });
 

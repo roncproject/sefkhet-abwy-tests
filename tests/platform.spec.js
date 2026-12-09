@@ -125,8 +125,8 @@ test('/api/places refuses an incomplete or oversized box without a lookup', asyn
   const incomplete = await request.get('/api/places?west=4.4&south=51.9&lat=51.92&lon=4.48');
   expect(incomplete.status()).toBe(400);
 
-  // A whole province at once: far beyond the visible area at street level.
-  const tooLarge = await request.get('/api/places?west=4&south=51.5&east=5&north=52.5&lat=52&lon=4.5');
+  // Two provinces at once: far beyond the visible area where places start (zoom 13).
+  const tooLarge = await request.get('/api/places?west=3.5&south=51.5&east=5.5&north=52.5&lat=52&lon=4.5');
   expect(tooLarge.status()).toBe(400);
   expect(await tooLarge.json()).toEqual({ error: 'the box is too large; zoom in' });
 });
@@ -143,6 +143,9 @@ test('/api/places and /api/monument-counts refuse an unknown kind or kind of art
   const art = await request.get(`/api/places?${box}&lat=51.905&lon=4.48&art=graffiti`);
   expect(art.status()).toBe(400);
   expect(await art.json()).toEqual({ error: 'art must be one or more of sculpture, memorial, relief, mural, poetry, other' });
+  const monuments = await request.get(`/api/places?${box}&lat=51.905&lon=4.48&monuments=provincial`);
+  expect(monuments.status()).toBe(400);
+  expect(await monuments.json()).toEqual({ error: 'monuments must be one or more of national, municipal' });
 });
 
 const VERCEL_AMSTERDAM = {
