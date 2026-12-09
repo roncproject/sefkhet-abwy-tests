@@ -125,8 +125,8 @@ test('/api/places refuses an incomplete or oversized box without a lookup', asyn
   const incomplete = await request.get('/api/places?west=4.4&south=51.9&lat=51.92&lon=4.48');
   expect(incomplete.status()).toBe(400);
 
-  // A whole province at once: far beyond the visible area at street level.
-  const tooLarge = await request.get('/api/places?west=4&south=51.5&east=5&north=52.5&lat=52&lon=4.5');
+  // Two provinces at once: far beyond the visible area where places start (zoom 13).
+  const tooLarge = await request.get('/api/places?west=3.5&south=51.5&east=5.5&north=52.5&lat=52&lon=4.5');
   expect(tooLarge.status()).toBe(400);
   expect(await tooLarge.json()).toEqual({ error: 'the box is too large; zoom in' });
 });
