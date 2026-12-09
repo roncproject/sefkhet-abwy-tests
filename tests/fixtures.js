@@ -285,6 +285,11 @@ export const test = base.extend({
    * `tooMany: true` makes /api/places answer that the visible area holds more
    * places than it shows, as in a dense city centre.
    * `cells` is the /api/monument-counts answer (default: CELLS).
+   * `areas` is the counts per area (app #188), served as both
+   * /area-counts.json and /area-counts-neighbourhoods.json: { levels: { country:
+   * [...], ... } }. Without it they are not found, and the map shows the grid
+   * counts instead, as a layer without areas does; tests that read the view
+   * from the count requests rely on that.
    * Like the server, /api/places keeps only the kinds in `kinds=` and the
    * groups of public art in `art=` when given.
    * `search` is the /api/search answer's results and `makers` its makers
@@ -294,7 +299,7 @@ export const test = base.extend({
    * parsed box, zoom and kinds of every count request.
    */
   stubNetwork: async ({ context }, use) => {
-    await use(async ({ geo = { available: false, source: 'ip' }, places = PLACES, cells = CELLS, tooMany = false, search = [], makers = [] } = {}) => {
+    await use(async ({ geo = { available: false, source: 'ip' }, places = PLACES, cells = CELLS, tooMany = false, search = [], makers = [], areas = null } = {}) => {
       const placesRequests = [];
       const countsRequests = [];
       const searchRequests = [];
@@ -308,6 +313,9 @@ export const test = base.extend({
         route.fulfill({ contentType: 'image/png', body: TILE }));
 
       await context.route('**/api/geo', (route) => route.fulfill({ json: geo }));
+
+      await context.route(/\/area-counts(-neighbourhoods)?\.json$/, (route) =>
+        (areas ? route.fulfill({ json: areas }) : route.fulfill({ status: 404, body: 'Not found' })));
 
       await context.route('**/api/places?*', (route) => {
         const url = new URL(route.request().url());

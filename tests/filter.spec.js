@@ -174,3 +174,16 @@ test('an open card closes when its kind of art is hidden', async ({ page, stubNe
   await expect(card).toBeHidden();
   await expect.poll(() => placesRequests.at(-1)?.art).toBe('memorial,other,relief,sculpture');
 });
+
+test('the legend shows the national and the municipal monument marker, the second also with a dot (app #191)', async ({ page, stubNetwork }) => {
+  await stubNetwork();
+  await page.goto('/');
+  await waitForMap(page);
+  const glyphs = kindButton(page, 'Monuments').locator('img');
+  await expect(glyphs).toHaveCount(2);
+  const [national, municipal] = await glyphs.evaluateAll((imgs) => imgs.map((i) => decodeURIComponent(i.src)));
+  expect(national).not.toContain('<circle');
+  // Another colour than the national square, and a dot: it differs without colour too.
+  expect(municipal).toContain('<circle');
+  expect(municipal.match(/fill="([^"]+)"/)[1]).not.toBe(national.match(/fill="([^"]+)"/)[1]);
+});
