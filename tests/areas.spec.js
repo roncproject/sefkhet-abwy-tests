@@ -2,7 +2,7 @@
  * Counts per area (app #188): below street level the map shows one box per
  * area instead of grid circles, from the app's own /area-counts.json; at
  * street level, where the places do not fit, one per neighbourhood (from
- * /area-counts-neighbourhoods.json). Provinces have small boxes (name and
+ * /area-counts-neighbourhoods.json; also at zoom 13). Provinces have small boxes (name and
  * number); the other levels a short table in the box (Monument, Art, Other).
  * The full table, art per group, is in the hover label; on a touch screen, in
  * the box nearest the middle. Without the files, the grid circles stand in.
@@ -58,8 +58,8 @@ async function openAt(page, stubNetwork, level, options = {}) {
 const tableOf = (label) => label.locator('.map-label-table tr').evaluateAll((rows) =>
   rows.map((r) => [...r.querySelectorAll('td')].map((td) => td.textContent)));
 
-// The full table of AREA: 12 Rijks and 3 municipal monuments; 3 sculptures, 1 also a memorial.
-const FULL = [['', 'Rijks', 'Municipal'], ['Monument', '12', '3'], ['Sculpture', '3'], ['Memorials', '1']];
+// The full table of AREA: 12 national and 3 municipal monuments; 3 sculptures, 1 also a memorial.
+const FULL = [['', 'National', 'Municipal'], ['Monument', '12', '3'], ['Sculpture', '3'], ['Memorials', '1']];
 
 /** Rests the mouse on the box at the map centre until its label shows. */
 async function restOnCentre(page) {
@@ -138,4 +138,17 @@ test('a name in two languages stands on one line (#188)', async ({ page, stubNet
   await waitForSettled(page, 1);
   const label = await restOnCentre(page);
   await expect(label.locator('.map-label-name')).toHaveText(['Bruxelles / Brussel']);
+});
+
+test('zoom 12 shows the districts, zoom 13 the neighbourhoods (#188)', async ({ page, stubNetwork }) => {
+  await openAt(page, stubNetwork, 13);
+  await waitForSettled(page, 1);
+  const neighbourhood = await restOnCentre(page);
+  await expect(neighbourhood.locator('.map-label-name')).toHaveText(['Testbuurt']);
+
+  await page.mouse.move(5, 5);
+  await zoomOutTo(page, 12);
+  await waitForSettled(page, 1);
+  const district = await restOnCentre(page);
+  await expect(district.locator('.map-label-name')).toHaveText(['Testwijk']);
 });
