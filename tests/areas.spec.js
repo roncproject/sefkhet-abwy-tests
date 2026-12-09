@@ -140,15 +140,27 @@ test('a name in two languages stands on one line (#188)', async ({ page, stubNet
   await expect(label.locator('.map-label-name')).toHaveText(['Bruxelles / Brussel']);
 });
 
-test('zoom 12 shows the districts, zoom 13 the neighbourhoods (#188)', async ({ page, stubNetwork }) => {
-  await openAt(page, stubNetwork, 13);
-  await waitForSettled(page, 1);
-  const neighbourhood = await restOnCentre(page);
-  await expect(neighbourhood.locator('.map-label-name')).toHaveText(['Testbuurt']);
+test('zoom 13 shows the places themselves, zoom 12 the districts (#188)', async ({ page, stubNetwork }) => {
+  const { placesRequests, countsRequests } = await openAt(page, stubNetwork, 13);
+  const at13 = placesRequests.length;
+  await expect.poll(() => zoomOf(page)).toBe(13);
+  await expect.poll(() => placesRequests.length).toBeGreaterThanOrEqual(at13);
+  expect(countsRequests).toEqual([]);
 
-  await page.mouse.move(5, 5);
   await zoomOutTo(page, 12);
   await waitForSettled(page, 1);
   const district = await restOnCentre(page);
   await expect(district.locator('.map-label-name')).toHaveText(['Testwijk']);
+});
+
+test('the monuments split into national and municipal; the boxes count only what is shown (#188, #191)', async ({ page, stubNetwork }) => {
+  await openAt(page, stubNetwork, 11);
+  await waitForSettled(page, 1);
+  await page.getByRole('button', { name: 'Kinds of monuments' }).click();
+  await page.getByRole('group', { name: 'Kinds of monuments' }).getByRole('button', { name: 'Municipal' }).click();
+  await waitForSettled(page, 1);
+  const label = await restOnCentre(page);
+  // 12 national monuments and 3 works of art; the 3 municipal ones hidden.
+  await expect(label.locator('.map-label-kind')).toHaveText('15 places · Click to zoom in');
+  expect(await tableOf(label)).toEqual([['', 'National'], ['Monument', '12'], ['Sculpture', '3'], ['Memorials', '1']]);
 });

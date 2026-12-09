@@ -143,6 +143,9 @@ test('/api/places and /api/monument-counts refuse an unknown kind or kind of art
   const art = await request.get(`/api/places?${box}&lat=51.905&lon=4.48&art=graffiti`);
   expect(art.status()).toBe(400);
   expect(await art.json()).toEqual({ error: 'art must be one or more of sculpture, memorial, relief, mural, poetry, other' });
+  const monuments = await request.get(`/api/places?${box}&lat=51.905&lon=4.48&monuments=provincial`);
+  expect(monuments.status()).toBe(400);
+  expect(await monuments.json()).toEqual({ error: 'monuments must be one or more of national, municipal' });
 });
 
 const VERCEL_AMSTERDAM = {

@@ -23,7 +23,7 @@ test('shows every kind by default, each named in the requests', async ({ page, s
   await page.goto('/');
   await waitForMap(page);
 
-  await expect(filter(page).getByRole('button')).toHaveText(['Monuments', 'Inventoried', 'Public art', '']);
+  await expect(filter(page).getByRole('button')).toHaveText(['Monuments', '', 'Inventoried', 'Public art', '']);
   await expect(kindButton(page, 'Monuments')).toHaveAttribute('aria-pressed', 'true');
   await expect(kindButton(page, 'Inventoried')).toHaveAttribute('aria-pressed', 'true');
   await expect(kindButton(page, 'Public art')).toHaveAttribute('aria-pressed', 'true');
@@ -173,6 +173,33 @@ test('an open card closes when its kind of art is hidden', async ({ page, stubNe
   await page.getByRole('group', { name: 'Kinds of public art' }).getByRole('button', { name: 'Poetry' }).click();
   await expect(card).toBeHidden();
   await expect.poll(() => placesRequests.at(-1)?.art).toBe('memorial,other,relief,sculpture');
+});
+
+test('the arrow next to Monuments opens National and Municipal; one of them asks the API for those only (app #191)', async ({ page, stubNetwork }) => {
+  const { placesRequests } = await stubNetwork();
+  await page.goto('/');
+  await waitForMap(page);
+  await expect.poll(() => placesRequests.length).toBeGreaterThan(0);
+  expect(placesRequests.at(-1).monuments).toBeNull();
+
+  await filter(page).getByRole('button', { name: 'Kinds of monuments' }).click();
+  const groups = page.getByRole('group', { name: 'Kinds of monuments' });
+  await expect(groups.getByRole('button')).toHaveText(['National', 'Municipal']);
+
+  const seen = placesRequests.length;
+  await groups.getByRole('button', { name: 'Municipal' }).click();
+  await expect(kindButton(page, 'Monuments')).toHaveAttribute('aria-pressed', 'mixed');
+  await expect.poll(() => placesRequests.length).toBeGreaterThan(seen);
+  expect(placesRequests.at(-1).monuments).toBe('national');
+
+  await groups.getByRole('button', { name: 'Municipal' }).click();
+  await groups.getByRole('button', { name: 'National' }).click();
+  await expect.poll(() => placesRequests.at(-1).monuments).toBe('municipal');
+
+  // "Monuments" turns both on again.
+  await kindButton(page, 'Monuments').click();
+  await expect(kindButton(page, 'Monuments')).toHaveAttribute('aria-pressed', 'true');
+  await expect.poll(() => placesRequests.at(-1).monuments).toBeNull();
 });
 
 test('the legend shows the national and the municipal monument marker, the second also with a dot (app #191)', async ({ page, stubNetwork }) => {

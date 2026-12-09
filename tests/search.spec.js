@@ -27,7 +27,7 @@ const inBox = (request, at) => request.west < at.longitude && request.east > at.
   && request.south < at.latitude && request.north > at.latitude;
 
 test('the search box finds Liège by its Dutch name and flies the map there', async ({ page, stubNetwork }) => {
-  const { countsRequests } = await stubNetwork();
+  const { placesRequests, countsRequests } = await stubNetwork();
   await page.goto('/');
   await waitForMap(page);
 
@@ -42,11 +42,12 @@ test('the search box finds Liège by its Dutch name and flies the map there', as
   await box.press('Enter');
   await expect(box).toBeHidden();
   await expect(page.getByRole('button', { name: 'Search for a place or object' })).toBeFocused();
-  await expect.poll(() => countsRequests.some((r) => inBox(r, LIEGE)), { timeout: 15_000 }).toBe(true);
+  // The map asks for what is there: places at street level, counts further out.
+  await expect.poll(() => [...placesRequests, ...countsRequests].some((r) => inBox(r, LIEGE)), { timeout: 15_000 }).toBe(true);
 });
 
 test('Brussels shows French and Dutch, and a click on a result flies there', async ({ page, stubNetwork }) => {
-  const { countsRequests } = await stubNetwork();
+  const { placesRequests, countsRequests } = await stubNetwork();
   await page.goto('/');
   await waitForMap(page);
 
@@ -55,7 +56,7 @@ test('Brussels shows French and Dutch, and a click on a result flies there', asy
   const option = page.getByRole('option', { name: /^Bruxelles \/ Brussel/ }).first();
   await option.click();
   const centre = { latitude: 50.8467, longitude: 4.3517 };
-  await expect.poll(() => countsRequests.some((r) => inBox(r, centre)), { timeout: 15_000 }).toBe(true);
+  await expect.poll(() => [...placesRequests, ...countsRequests].some((r) => inBox(r, centre)), { timeout: 15_000 }).toBe(true);
 });
 
 test('only a listed place can be chosen: Enter with no match does nothing', async ({ page, stubNetwork }) => {
