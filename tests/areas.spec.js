@@ -2,9 +2,10 @@
  * Counts per area (app #188): below street level the map shows one box per
  * area instead of grid circles, from the app's own /area-counts.json; at
  * street level, where the places do not fit, one per neighbourhood (from
- * /area-counts-neighbourhoods.json). Countries and provinces have small boxes
- * with the table on hover; municipalities, districts and neighbourhoods have
- * the table in the box. Without the files, the grid circles stand in.
+ * /area-counts-neighbourhoods.json). Provinces have small boxes (name and
+ * number); the other levels a short table in the box (Monument, Art, Other).
+ * The full table, art per group, is in the hover label; on a touch screen, in
+ * the box nearest the middle. Without the files, the grid circles stand in.
  *
  * The files are stubbed: one area per level, all at the device position, so
  * the box sits at the map centre.
@@ -53,6 +54,13 @@ async function openAt(page, stubNetwork, level, options = {}) {
   return network;
 }
 
+/** The rows of the hover label's table, as text per cell. */
+const tableOf = (label) => label.locator('.map-label-table tr').evaluateAll((rows) =>
+  rows.map((r) => [...r.querySelectorAll('td')].map((td) => td.textContent)));
+
+// The full table of AREA: 12 Rijks and 3 municipal monuments; 3 sculptures, 1 also a memorial.
+const FULL = [['', 'Rijks', 'Municipal'], ['Monument', '12', '3'], ['Sculpture', '3'], ['Memorials', '1']];
+
 /** Rests the mouse on the box at the map centre until its label shows. */
 async function restOnCentre(page) {
   const { x, y } = await mapCentre(page);
@@ -65,7 +73,7 @@ async function restOnCentre(page) {
   return label;
 }
 
-test('a province has a small box with its number; the table shows on hover (#188)', async ({ page, stubNetwork }) => {
+test('a province has a small box with its number; the full table shows on hover (#188)', async ({ page, stubNetwork }) => {
   const { countsRequests } = await openAt(page, stubNetwork, 9);
   await waitForSettled(page, 1);
   expect(countsRequests).toEqual([]);
@@ -74,18 +82,17 @@ test('a province has a small box with its number; the table shows on hover (#188
   await expect(label.locator('.map-label-name')).toHaveText(['Testprovincie']);
   // 12 + 3 monuments and 3 works of art, each once.
   await expect(label.locator('.map-label-kind')).toHaveText('18 places · Click to zoom in');
-  await expect(label.locator('.map-label-detail'))
-    .toHaveText(['Monument: 12 national, 3 municipal', 'Sculpture: 3', 'Memorials: 1']);
+  expect(await tableOf(label)).toEqual(FULL);
 });
 
-test('a municipality has its table in the box; a click goes to its districts; the filter counts too (#188)', async ({ page, stubNetwork }) => {
+test('a municipality has its short table in the box and the full one on hover; a click goes to its districts; the filter counts too (#188)', async ({ page, stubNetwork }) => {
   await openAt(page, stubNetwork, 11);
   await waitForSettled(page, 1);
   const label = await restOnCentre(page);
   await expect(label.locator('.map-label-name')).toHaveText(['Teststad']);
   await expect(label.locator('.map-label-kind')).toHaveText('18 places · Click to zoom in');
-  // The table is drawn in the box itself, so the label does not repeat it.
-  await expect(label.locator('.map-label-detail')).toHaveCount(0);
+  // The box has the short table (drawn on the map); the label the full one.
+  expect(await tableOf(label)).toEqual(FULL);
 
   // Monuments off: only the art is counted.
   await page.mouse.move(5, 5);
@@ -93,6 +100,7 @@ test('a municipality has its table in the box; a click goes to its districts; th
   await waitForSettled(page, 1);
   const fewer = await restOnCentre(page);
   await expect(fewer.locator('.map-label-kind')).toHaveText('3 places · Click to zoom in');
+  expect(await tableOf(fewer)).toEqual([['Sculpture', '3'], ['Memorials', '1']]);
 
   // A click goes one level deeper: the districts.
   const { x, y } = await mapCentre(page);
@@ -119,4 +127,15 @@ test('without the areas, the grid circles stand in (#188)', async ({ page, stubN
   await expect.poll(() => network.placesRequests.length).toBeGreaterThan(0);
   await zoomOutTo(page, 12);
   await expect.poll(() => network.countsRequests.at(-1)?.zoom).toBe(12);
+});
+
+test('a name in two languages stands on one line (#188)', async ({ page, stubNetwork }) => {
+  const network = await stubNetwork({ areas: { levels: { ...AREAS.levels, province: [AREA('Q240', 'Bruxelles / Brussel')] } } });
+  await page.goto('/');
+  await waitForMap(page);
+  await expect.poll(() => network.placesRequests.length).toBeGreaterThan(0);
+  await zoomOutTo(page, 9);
+  await waitForSettled(page, 1);
+  const label = await restOnCentre(page);
+  await expect(label.locator('.map-label-name')).toHaveText(['Bruxelles / Brussel']);
 });
